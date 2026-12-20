@@ -1,5 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { SiteLayout } from "@/components/site/site-layout";
+import { IVsStudio } from "@/components/site/ivs-studio";
 
 export const Route = createFileRoute("/books")({
   head: () => ({
@@ -8,7 +9,7 @@ export const Route = createFileRoute("/books")({
       {
         name: "description",
         content:
-          "Integral Values Editions™ — guided workbooks, practical reflection kits and forthcoming books for personal growth, relationships, leadership and life transitions.",
+          "Integral Values Editions™ — guided workbooks, practical reflection kits and forthcoming books for personal growth, relationships, leadership and life transitions, plus IVs Studio web and brand identity services.",
       },
       { property: "og:title", content: "Editions & Books™ — Integral Values" },
       {
@@ -408,6 +409,7 @@ function BooksPage() {
               >
                 Explore the Editions
               </a>
+              <a href="#ivs-studio" className="rounded-full border border-[#A5199B]/35 px-6 py-3 text-[0.68rem] uppercase tracking-[0.18em] text-[#A5199B] transition hover:bg-[#9C78D5]/10">Explore IVs™ Studio</a>
               <span className="font-serif text-lg italic text-[#100850]/65">Read. Reflect. Apply. Flourish.</span>
             </div>
           </div>
@@ -425,6 +427,8 @@ function BooksPage() {
           </div>
         </div>
       </section>
+
+      <IVsStudio />
 
       <section className="bg-white">
         <div className="mx-auto max-w-6xl px-6 py-24 lg:px-10 lg:py-28">
