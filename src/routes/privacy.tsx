@@ -66,12 +66,10 @@ function PrivacyPage() {
             and protected by the access controls of the relevant service.
           </p>
           <p>
-            Integral Capsules can be read without registration. If you send an email request,
-            we use your email address and selected topics to respond. A one-time request does
-            not subscribe you to recurring messages. If you explicitly request the optional
-            monthly newsletter, your consent and preferences are used only for that purpose.
-            Requests and withdrawals are handled manually; you can unsubscribe at any time
-            by contacting us from the address receiving the messages.
+            If you subscribe to the Integral Values newsletter, we store the email address you
+            provide together with the date and source of your consent for the purpose of sending
+            Integral Values news, reflections and resources. You can withdraw your consent at any
+            time by using an unsubscribe option provided in a message or by contacting us.
           </p>
           <p>
             For privacy requests, use the Contact page or write to

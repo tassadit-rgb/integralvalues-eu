@@ -1,6 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { SiteLayout, PageHero, Section, CardTile } from "@/components/site/site-layout";
-import { IntegralCapsules } from "@/components/site/integral-capsules";
 import { EmotiveImage } from "@/components/site/emotive-image";
 import humanPsyche from "@/assets/human-psyche.jpg";
 import {
@@ -12,17 +11,17 @@ import {
 export const Route = createFileRoute("/psyche")({
   head: () => ({
     meta: [
-      { title: "Psyché™ — Care, Learning & Assessment" },
+      { title: "Psyché™ Lab — Psychological & Leadership Assessment" },
       {
         name: "description",
         content:
-          "Psyché™ connects integral care and education through reflective capsules, self-checks and structured psychological and leadership assessment.",
+          "Psyché™ Lab: structured psychological and leadership assessment — IQ, ADHD, HPI, personality, burnout, WHO-5, career, couple and Values Ranking, read in context.",
       },
-      { property: "og:title", content: "Psyché™ — a bridge between care and learning" },
+      { property: "og:title", content: "Psyché™ Lab — assessment with meaning" },
       {
         property: "og:description",
         content:
-          "Integral resources and psychological and leadership assessment interpreted in context.",
+          "Psychological and leadership assessment interpreted in conversation, never as a label.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -47,9 +46,9 @@ function PsychePage() {
   return (
     <SiteLayout>
       <PageHero
-        eyebrow="Psyché™"
-        title="Discover yourself, with evidence and meaning."
-        lead="A bridge between personalised care at Integral Values and structured education at Om.academy: explore, reflect and understand yourself in context. Psyché™ Lab provides assessment; Integral Capsules™ offers space to learn and reflect."
+        eyebrow="Psyché™ Lab"
+        title="Discover yourself, with evidence."
+        lead="Assessment is not a verdict. It is a careful reading of how you think, feel and function — restored to you in conversation, in plain language and in context."
         quote="Self-awareness is the first step toward meaningful change."
       />
 
@@ -59,19 +58,13 @@ function PsychePage() {
         caption="The inner life, measured with respect."
       />
 
-      <div className="mx-auto flex max-w-6xl flex-wrap gap-3 px-6 pt-10 lg:px-10">
-        <a href="#psyche-lab" className="rounded-full border border-[#AEB5E8] px-5 py-3 text-sm text-[#100850] hover:bg-[#AEB5E8]/20">Psyché™ Lab & assessment</a>
-        <a href="#capsules" className="rounded-full bg-[#100850] px-5 py-3 text-sm text-white hover:opacity-90">Explore Integral Capsules™</a>
-      </div>
-      <div id="psyche-lab" className="scroll-mt-24">
-      <Section eyebrow="Psyché™ Lab" title="What we assess">
+      <Section eyebrow="The Lab" title="What we assess">
         <div className="grid gap-8 sm:grid-cols-2 lg:grid-cols-3">
           {LAB.map((l) => (
             <CardTile key={l.title} title={l.title} body={l.body} />
           ))}
         </div>
       </Section>
-      </div>
 
       <Section muted eyebrow="Values Ranking" title="What matters most — and how deeply?">
         <p className="max-w-3xl text-sm leading-relaxed text-muted-foreground sm:text-base">
@@ -185,7 +178,6 @@ function PsychePage() {
           crisis line immediately.
         </p>
       </Section>
-      <IntegralCapsules />
     </SiteLayout>
   );
 }
