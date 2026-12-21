@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { SiteLayout, PageHero, Section, CardTile } from "@/components/site/site-layout";
+import { SiteLayout, PageHero, Section } from "@/components/site/site-layout";
 import { EmotiveImage } from "@/components/site/emotive-image";
 import humanForYou from "@/assets/human-foryou.jpg";
 
@@ -319,16 +319,11 @@ function ForYouPage() {
       <Section muted eyebrow="Resources" title="A quieter kind of belonging">
         <div className="grid gap-8 md:grid-cols-3">
           <article className="flex h-full flex-col rounded-[2rem] border border-[#75E8D5]/40 bg-card p-8 shadow-[0_14px_45px_rgba(16,8,80,.045)]">
-            <p className="text-[0.68rem] uppercase tracking-[0.24em] text-[#2d8f7d]">Free</p>
-            <h3 className="mt-4 font-serif text-2xl text-ink">Resources</h3>
+            <h3 className="font-serif text-2xl text-ink">Psyché™</h3>
             <p className="mt-4 flex-1 text-sm leading-relaxed text-muted-foreground">
-              Reflection, grounding and self-observation tools designed to help you check in with yourself between sessions.
+              The central space for self-checks, reflection, Integral Capsules™ and the bridge between care and learning.
             </p>
-            <div className="mt-7 flex flex-wrap gap-2">
-              <Link to="/asrs" className="rounded-full border border-[#75E8D5]/70 px-4 py-2 text-[0.68rem] uppercase tracking-[0.15em] text-[#2d8f7d] transition-colors hover:bg-[#75E8D5]/15">ASRS</Link>
-              <Link to="/who5" className="rounded-full border border-[#75E8D5]/70 px-4 py-2 text-[0.68rem] uppercase tracking-[0.15em] text-[#2d8f7d] transition-colors hover:bg-[#75E8D5]/15">WHO-5</Link>
-              <Link to="/wheel" className="rounded-full border border-[#75E8D5]/70 px-4 py-2 text-[0.68rem] uppercase tracking-[0.15em] text-[#2d8f7d] transition-colors hover:bg-[#75E8D5]/15">Wheel of Life</Link>
-            </div>
+            <Link to="/psyche" className="mt-7 inline-flex w-fit rounded-full border border-[#75E8D5]/70 px-4 py-2 text-[0.68rem] uppercase tracking-[0.15em] text-[#2d8f7d] transition-colors hover:bg-[#75E8D5]/15">Explore Psyché</Link>
           </article>
 
           <article className="flex h-full flex-col rounded-[2rem] border border-[#E5279A]/25 bg-card p-8 shadow-[0_14px_45px_rgba(16,8,80,.045)]">
@@ -361,34 +356,6 @@ function ForYouPage() {
         </div>
       </Section>
 
-      <Section eyebrow="Articles" title="Reading room">
-        <div className="grid gap-8 md:grid-cols-3">
-          {[
-            {
-              t: "Healing begins where judgment ends",
-              d: "On why self-criticism can slow change, and what can replace it.",
-            },
-            {
-              t: "The quiet signals of burnout",
-              d: "Exhaustion rarely announces itself. Five earlier signs worth naming.",
-            },
-            {
-              t: "Belonging across cultures",
-              d: "Why relocation can become an identity task before it is only a logistical one.",
-            },
-          ].map((a) => (
-            <CardTile key={a.t} title={a.t} body={a.d} meta="Article" />
-          ))}
-        </div>
-        <div className="mt-12">
-          <Link
-            to="/contact"
-            className="border border-primary px-7 py-3 text-[0.75rem] uppercase tracking-[0.18em] text-primary transition-colors hover:bg-primary hover:text-primary-foreground"
-          >
-            Join the circle
-          </Link>
-        </div>
-      </Section>
     </SiteLayout>
   );
 }
