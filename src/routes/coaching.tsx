@@ -46,7 +46,7 @@ const PLANS = [
   {
     name: "Jade — Discovery",
     points: [
-      "15-minute chemistry session",
+      "Meaningful goal-setting framework",
       "Values ranking, first read",
       "One resource personalised to your goal",
     ],

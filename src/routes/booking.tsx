@@ -24,8 +24,6 @@ export const Route = createFileRoute("/booking")({
 });
 
 const COPY: Record<(typeof BOOKING_SERVICES)[number]["key"], string> = {
-  "lets-talk":
-    "A free first conversation to understand your request and identify the most appropriate next step.",
   "i-need-help":
     "A confidential support session for emotional distress, difficult transitions, trauma-related concerns and personal support.",
   coachmeup:
@@ -44,13 +42,13 @@ function BookingPage() {
       <PageHero
         eyebrow="Booking"
         title="Choose the support that fits."
-        lead="Select a service below and continue directly to the corresponding Integral Values Calendly booking page."
+        lead="Choose a paid session below and continue directly to the corresponding Integral Values Calendly booking page."
         quote="One clear path. One protected space."
       />
 
       <Section>
         <div className="mx-auto mb-10 max-w-2xl rounded-[1.5rem] border border-[#75E8D5]/45 bg-[#75E8D5]/10 px-5 py-4 text-center text-xs leading-relaxed text-muted-foreground">
-          Scheduling and payment, when applicable, are handled securely through Calendly.
+          Scheduling and payment for these sessions are handled through Calendly.
         </div>
 
         <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">

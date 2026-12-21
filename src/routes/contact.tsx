@@ -19,12 +19,12 @@ export const Route = createFileRoute("/contact")({
       {
         name: "description",
         content:
-          "Request a chemistry call, a counselling session or an organisational conversation with Integral Values Psy & Co.",
+          "Contact Integral Values Psy & Co for general enquiries, professional collaborations or information about paid appointments.",
       },
       { property: "og:title", content: "Contact — Integral Values Psy & Co" },
       {
         property: "og:description",
-        content: "Book a first conversation, in confidence.",
+        content: "Contact us about your needs or book a paid session.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
@@ -77,8 +77,8 @@ function ContactPage() {
     <SiteLayout>
       <PageHero
         eyebrow="Stay with us"
-        title="Feel free to drop a line."
-        lead="A complimentary first fifteen-minute call is available. Tell us briefly where you are and what you are looking for, and we will propose the form of support that fits."
+        title="Tell us how we can help."
+        lead="For general enquiries, tell us briefly what you are looking for. For an individual consultation or coaching session, choose a paid appointment on our booking page."
       />
 
       <EmotiveImage
