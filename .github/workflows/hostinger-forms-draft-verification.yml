@@ -18,6 +18,21 @@ jobs:
     if: github.ref == 'refs/heads/hostinger-forms-draft-20261228'
     runs-on: ubuntu-latest
     timeout-minutes: 12
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: ci-only-root
+          MYSQL_DATABASE: iv_test
+          MYSQL_USER: iv_test
+          MYSQL_PASSWORD: ci-only-not-secret
+        ports:
+          - 3306
+        options: >-
+          --health-cmd="mysqladmin ping -h localhost -uroot -pci-only-root"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=10
     steps:
       - uses: actions/checkout@v4
         with:
@@ -33,23 +48,21 @@ jobs:
         run: npm run test:forms
       - name: Build for Hostinger Node
         run: npm run build
-      - name: Verify SSR production entry and public routes (local only)
+      - name: Verify production SSR routes and OM endpoint against isolated MySQL
+        env:
+          IV_FORMS_DB_HOST: '127.0.0.1'
+          IV_FORMS_DB_PORT: ${{ job.services.mysql.ports[3306] }}
+          IV_FORMS_DB_NAME: iv_test
+          IV_FORMS_DB_USER: iv_test
+          IV_FORMS_DB_PASSWORD: ci-only-not-secret
         shell: bash
         run: |
-          set -euo pipefail
           test -f .output/server/index.mjs
-          PORT=3000 HOST=127.0.0.1 NITRO_PORT=3000 NITRO_HOST=127.0.0.1 npm start > /tmp/iv-ssr.log 2>&1 &
-          server_pid=$!
-          trap 'kill "$server_pid" 2>/dev/null || true; if test -f /tmp/iv-ssr.log; then cat /tmp/iv-ssr.log; fi' EXIT
-          for i in {1..30}; do
-            if curl -fsS http://127.0.0.1:3000/ >/dev/null; then break; fi
-            sleep 1
-          done
-          curl -fsS http://127.0.0.1:3000/contact -o /tmp/iv-contact.html
-          grep -q 'Tell us how we can help' /tmp/iv-contact.html
-          curl -fsS http://127.0.0.1:3000/apply -o /tmp/iv-apply.html
-          grep -q 'Your application' /tmp/iv-apply.html
-          curl -fsS http://127.0.0.1:3000/affiliate/status -o /tmp/iv-status.html
-          grep -q 'Check your application status' /tmp/iv-status.html
-          curl -fsS http://127.0.0.1:3000/wheel -o /tmp/iv-wheel.html
-          grep -q 'Saved assessments are temporarily unavailable' /tmp/iv-wheel.html
+          node tests/production-smoke.mjs
+      - name: Retain generated public npm lock for review
+        if: always() && hashFiles('package-lock.json') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: hostinger-forms-package-lock
+          path: package-lock.json
+          retention-days: 1

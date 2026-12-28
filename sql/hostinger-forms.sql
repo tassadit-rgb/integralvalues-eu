@@ -29,11 +29,24 @@ CREATE TABLE IF NOT EXISTS iv_newsletter_subscribers (
   person_id CHAR(36) NOT NULL,
   email VARCHAR(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL,
   source VARCHAR(80) NOT NULL,
+  locale ENUM('en','fr','ar') NULL,
   consent_version VARCHAR(32) NOT NULL,
   consent_at DATETIME(3) NOT NULL,
   status ENUM('subscribed','unsubscribed') NOT NULL,
   unsubscribed_at DATETIME(3) NULL,
   UNIQUE KEY iv_newsletter_brand_email(brand,email)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+-- Append-only request evidence, including requests to renew previously
+-- withdrawn consent. Not a campaign audience; use active memberships only.
+CREATE TABLE IF NOT EXISTS iv_newsletter_consent_requests (
+  id CHAR(36) PRIMARY KEY,
+  brand VARCHAR(32) CHARACTER SET ascii NOT NULL,
+  person_id CHAR(36) NOT NULL,
+  source VARCHAR(80) NOT NULL,
+  locale ENUM('en','fr','ar') NOT NULL,
+  consent_version VARCHAR(32) NOT NULL,
+  requested_at DATETIME(3) NOT NULL,
+  INDEX iv_newsletter_request_brand_time(brand,requested_at)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 CREATE TABLE IF NOT EXISTS iv_affiliate_referrers (
   id CHAR(36) PRIMARY KEY,

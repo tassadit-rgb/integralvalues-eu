@@ -1,0 +1,109 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { spawn } from "node:child_process";
+import mysql from "mysql2/promise";
+import {randomUUID} from "node:crypto";
+
+const origin="https://om.example.test";
+const host="127.0.0.1";
+const dbConfig={
+  host,
+  port:Number(process.env.IV_FORMS_DB_PORT),
+  user:process.env.IV_FORMS_DB_USER,
+  password:process.env.IV_FORMS_DB_PASSWORD,
+  database:process.env.IV_FORMS_DB_NAME,
+  multipleStatements:true,
+};
+assert.ok(dbConfig.user==="iv_test" && dbConfig.database==="iv_test", "Refuse to run smoke tests on a real database");
+const setup=await mysql.createConnection(dbConfig);
+await setup.query(readFileSync("sql/hostinger-forms.sql","utf8"));
+await setup.end();
+
+async function start(port, extra={}) {
+  const child=spawn(process.execPath,[".output/server/index.mjs"],{env:{...process.env,...extra,
+    PORT:String(port),HOST:host,NITRO_PORT:String(port),NITRO_HOST:host,
+    IV_OM_CRM_ORIGIN:origin,
+  },stdio:["ignore","pipe","pipe"]});
+  let log="";
+  child.stdout.on("data",chunk=>log+=chunk);
+  child.stderr.on("data",chunk=>log+=chunk);
+  const base="http://"+host+":"+port;
+  for(let i=0;i<30;i++){
+    try {const response=await fetch(base+"/"); if(response.ok)return {child,base,log:()=>log};} catch {}
+    if(child.exitCode!==null) break;
+    await new Promise(resolve=>setTimeout(resolve,300));
+  }
+  child.kill();
+  throw new Error("Server failed to start: "+log.slice(-3000));
+}
+function textOf(html) {
+  return html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi," ").replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi," ")
+    .replace(/<!--.*?-->/gs,"").replace(/<[^>]+>/g," ").replace(/\s+/g," ").trim();
+}
+async function page(base,path,expected) {
+  const res=await fetch(base+path);
+  const html=await res.text();
+  const text=textOf(html);
+  console.log("Route",path,res.status,"title",html.match(/<title[^>]*>([^<]*)<\/title>/i)?.[1]||"(none)","text length",text.length);
+  assert.equal(res.status,200,path);
+  assert.ok(text.includes(expected),"Expected page "+path+" text '"+expected+"'; rendered snippet: "+text.slice(0,800));
+}
+async function post(base, body, requestOrigin=origin) {
+  const res=await fetch(base+"/api/crm/om/newsletter",{
+    method:"POST", headers:{Origin:requestOrigin,"Content-Type":"application/json"},
+    body:JSON.stringify(body),
+  });
+  const result=await res.json();
+  return {res,result};
+}
+const running=await start(3000);
+try{
+  await page(running.base,"/contact","Tell us how we can help");
+  await page(running.base,"/apply","Your application");
+  await page(running.base,"/affiliate/status","Check your application status");
+  await page(running.base,"/wheel","Saved assessments are temporarily unavailable");
+  console.log("SSR public routes passed");
+
+  const preflight=new Headers({Origin:origin,"Access-Control-Request-Method":"POST","Access-Control-Request-Headers":"content-type"});
+  const pre=await fetch(running.base+"/api/crm/om/newsletter",{method:"OPTIONS",headers:preflight});
+  assert.equal(pre.status,204);
+  assert.equal(pre.headers.get("access-control-allow-origin"),origin);
+  assert.equal(pre.headers.get("access-control-allow-credentials"),null);
+  const badOrigin=await post(running.base,{email:"test@example.test",locale:"fr",consent:true},"https://other.example.test");
+  assert.equal(badOrigin.res.status,403);
+  assert.equal(badOrigin.res.headers.get("access-control-allow-origin"),null);
+  const badConsent=await post(running.base,{email:"test@example.test",locale:"fr",consent:false});
+  assert.equal(badConsent.res.status,400);
+  const addr="om-crm-test@example.test";
+  const accepted=await post(running.base,{email:addr.toUpperCase(),locale:"fr",consent:true});
+  assert.equal(accepted.res.status,200);
+  assert.equal(accepted.res.headers.get("access-control-allow-origin"),origin);
+  assert.deepEqual(accepted.result,{ok:true});
+  const conn=await mysql.createConnection(dbConfig);
+  try{
+    const [persons]=await conn.execute("SELECT id,email FROM iv_crm_people WHERE email=?",[addr]);
+    assert.equal(persons.length,1);
+    const person=persons[0].id;
+    const [membership]=await conn.execute("SELECT brand,locale,status FROM iv_newsletter_subscribers WHERE person_id=?",[person]);
+    assert.deepEqual(membership.map(x=>({brand:x.brand,locale:x.locale,status:x.status})),[{brand:"om",locale:"fr",status:"subscribed"}]);
+    await conn.execute("INSERT INTO iv_newsletter_subscribers (id,brand,person_id,email,source,locale,consent_version,consent_at,status) VALUES (?,?,?,?,?,?,?,UTC_TIMESTAMP(3),'subscribed')",[randomUUID(),"integral-values",person,addr,"ci-fixture","en","fixture"]);
+    await conn.execute("UPDATE iv_newsletter_subscribers SET status='unsubscribed',unsubscribed_at=UTC_TIMESTAMP(3) WHERE brand='om' AND person_id=?",[person]);
+    const repeat=await post(running.base,{email:addr,locale:"ar",consent:true});
+    assert.equal(repeat.res.status,200);
+    assert.deepEqual(repeat.result,{ok:true});
+    const [brands]=await conn.execute("SELECT brand,status FROM iv_newsletter_subscribers WHERE person_id=? ORDER BY brand",[person]);
+    assert.deepEqual(brands.map(x=>({brand:x.brand,status:x.status})),[{brand:"integral-values",status:"subscribed"},{brand:"om",status:"unsubscribed"}]);
+    const [events]=await conn.execute("SELECT brand,locale FROM iv_newsletter_consent_requests WHERE person_id=? ORDER BY requested_at,id",[person]);
+    assert.equal(events.length,2);
+    assert.deepEqual(events.map(x=>x.brand),["om","om"]);
+    assert.deepEqual(new Set(events.map(x=>x.locale)),new Set(["fr","ar"]));
+  } finally {await conn.end();}
+  console.log("OM endpoint: valid/invalid consent, CORS, durable MySQL, independent brand, opt-out preserved, all passed");
+  const notConfigured=await start(3001,{IV_FORMS_DB_NAME:""});
+  try {
+    const failed=await post(notConfigured.base,{email:"no-db@example.test",locale:"en",consent:true});
+    assert.equal(failed.res.status,503);
+    assert.deepEqual(failed.result,{ok:false});
+    console.log("No DB -> 503, no false success");
+  } finally {notConfigured.child.kill();console.log(notConfigured.log().slice(-3000));}
+} finally {running.child.kill();console.log(running.log().slice(-5000));}

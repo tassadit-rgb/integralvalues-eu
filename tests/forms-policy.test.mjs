@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { scryptSync } from "node:crypto";
-import { normalizeEmail, token, hashToken, referralCode, referenceCode, expired, APPLICATION_TTL_MS, sameOrigin, validPassword, scoreAnswers, BRAND } from "../src/lib/forms-policy.server.ts";
+import { normalizeEmail, token, hashToken, referralCode, referenceCode, expired, APPLICATION_TTL_MS, sameOrigin, validPassword, scoreAnswers, BRAND, allowedOmOrigin } from "../src/lib/forms-policy.server.ts";
 
 test("normalizes mail addresses but preserves brand-specific consent",()=>{
   assert.equal(normalizeEmail(" USER@Example.TEST "), "user@example.test");
@@ -48,4 +48,14 @@ test("server recomputes screening, cannot bypass by incomplete or invalid answer
   assert.equal(scoreAnswers({...input,insurance:"no"}),"not_eligible");
   assert.throws(()=>scoreAnswers({...input,qualification:"fake"}));
   assert.throws(()=>scoreAnswers({qualification:"licensed"}));
+});
+
+test("allows only exact configured HTTPS OM origin",()=>{
+  assert.equal(allowedOmOrigin("https://om.academy","https://om.academy"),true);
+  assert.equal(allowedOmOrigin("https://www.om.academy","https://om.academy"),false);
+  assert.equal(allowedOmOrigin("https://om.academy.evil.test","https://om.academy"),false);
+  assert.equal(allowedOmOrigin("https://om.academy/path","https://om.academy/path"),false);
+  assert.equal(allowedOmOrigin("http://om.academy","http://om.academy"),false);
+  assert.equal(allowedOmOrigin(null,"https://om.academy"),false);
+  assert.equal(allowedOmOrigin("https://om.academy",undefined),false);
 });

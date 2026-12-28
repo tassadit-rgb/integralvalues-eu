@@ -48,3 +48,17 @@ test("legacy clinical wheel is not silently copied into shared forms database",(
   assert.match(read("src/routes/wheel.tsx"),/VITE_IV_LEGACY_WHEEL_ENABLED === "true"/);
   assert.doesNotMatch(read("sql/hostinger-forms.sql"),/wheel_of_life/);
 });
+
+test("OM newsletter is brand-fixed, write-only, rate-limited with durable consent request",()=>{
+  const c=read("src/routes/api/crm/om/newsletter.ts");
+  assert.match(c,/OM_BRAND = "om"/);
+  assert.match(c,/consent: z\.literal\(true\)/);
+  assert.match(c,/locale: z\.enum\(\["en","fr","ar"\]\)/);
+  assert.match(c,/allowedOmOrigin\(origin,process\.env\.IV_OM_CRM_ORIGIN\)/);
+  assert.match(c,/OPTIONS:/);
+  assert.match(c,/transaction\(async/);
+  assert.match(c,/iv_newsletter_consent_requests/);
+  assert.match(c,/return json\(origin,\{ok:true\},200\)/);
+  assert.match(c,/return json\(origin,\{ok:false\},503\)/);
+  assert.doesNotMatch(c,/Access-Control-Allow-Credentials|SELECT |supabase|sendEmail\(/);
+});

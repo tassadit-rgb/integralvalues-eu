@@ -61,3 +61,13 @@ export function scoreAnswers(answers: Record<string, string>) {
   }
   return blocking ? "not_eligible" as const : sum === 12 ? "eligible" as const : "conditional" as const;
 }
+
+// Exact cross-site origin allowed by deployment configuration; no wildcard,
+// path, userinfo, trailing slash or non-HTTPS production origin.
+export function allowedOmOrigin(origin: string | null, configured: string | undefined) {
+  if (!origin || !configured || origin !== configured) return false;
+  try {
+    const url = new URL(configured);
+    return url.protocol === "https:" && url.origin === configured;
+  } catch { return false; }
+}
