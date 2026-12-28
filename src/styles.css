@@ -255,3 +255,53 @@
 html {
   scroll-behavior: smooth;
 }
+
+/* Scoped Associate Network / executive journey. Official 2026 IV charter. */
+.iv-executive {
+  --iv-night:#100850;--iv-magenta:#E5279A;--iv-ink-violet:#A5199B;--iv-lavender:#9C78D5;
+  --iv-cyan:#00CEE5;--iv-mint:#75E8D5;--iv-periwinkle:#AEB5E8;
+  --iv-paper:#f8f8fc;--iv-line:#ddddef;--iv-subtle:#4e4b68;
+  color:var(--iv-night);background:var(--iv-paper);
+  --color-primary:#100850;--color-primary-foreground:#fff;--color-ring:#A5199B;
+  --color-ink:#100850;--color-muted-foreground:#4e4b68;--color-border:#ddddef;--color-input:#d0d1e6;
+  --color-background:#f8f8fc;--color-card:#fff;--color-card-foreground:#100850;
+}
+.iv-executive-shell{max-width:1120px;padding-inline:clamp(16px,4vw,36px);margin-inline:auto;}
+.iv-executive-hero{background:radial-gradient(ellipse at 92% 18%,#302073 0%,transparent 55%),var(--iv-night);color:#fff;padding-block:clamp(36px,6vw,72px);border-bottom:4px solid var(--iv-magenta);}
+.iv-display{font-family:var(--font-serif);font-size:clamp(40px,6vw,66px);font-weight:500;line-height:1.04;letter-spacing:-.032em;color:inherit;}
+.iv-display-small{font-size:clamp(35px,5vw,52px);line-height:1.08;}
+.iv-kicker{font-size:11px;font-weight:650;letter-spacing:.13em;text-transform:uppercase;line-height:1.5;color:var(--iv-mint);}
+.iv-kicker-dark{color:var(--iv-ink-violet);}
+.iv-section-title{font-family:var(--font-serif);font-size:clamp(24px,3vw,32px);font-weight:600;line-height:1.14;letter-spacing:-.015em;color:var(--iv-night);}
+.iv-subtle{color:var(--iv-subtle);}
+.iv-panel{border:1px solid var(--iv-line);border-radius:16px;background:#fff;box-shadow:0 6px 24px rgba(16,8,80,.035);min-width:0;}
+.iv-subpanel{border:1px solid var(--iv-line);border-radius:12px;background:#fafaff;min-width:0;}
+.iv-amount{font-size:clamp(21px,3vw,29px);font-weight:600;letter-spacing:-.025em;}
+.iv-icon{color:var(--iv-ink-violet);}
+.iv-action{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:44px;padding:12px 20px;border:1px solid var(--iv-night);border-radius:9px;font-weight:600;font-size:14px;line-height:1.35;background:var(--iv-night);color:#fff;text-decoration:none;transition:background .15s ease,border-color .15s ease;white-space:normal;}
+.iv-action:hover{background:#302073;border-color:#302073;color:#fff;}
+.iv-action-light{background:#fff;color:var(--iv-night);border-color:#fff;}
+.iv-action-light:hover{background:var(--iv-mint);color:var(--iv-night);border-color:var(--iv-mint);}
+.iv-action:disabled{opacity:.55;}
+.iv-text-link,.iv-text-link-light{font-size:14px;font-weight:600;text-decoration:underline;text-underline-offset:4px;line-height:1.5;color:var(--iv-night);}
+.iv-text-link-light{color:#fff;}
+.iv-text-link:hover{color:var(--iv-ink-violet);}
+.iv-text-link-light:hover{color:var(--iv-mint);}
+.iv-executive :is(a,button,input,textarea,summary):focus-visible{outline:2px solid var(--iv-ink-violet);outline-offset:3px;}
+.iv-executive-hero :is(a,button):focus-visible{outline-color:var(--iv-mint);}
+.iv-step-number{display:inline-grid;place-items:center;flex:0 0 30px;height:30px;border-radius:50%;font-size:13px;font-weight:650;background:#eeedfa;color:var(--iv-night);}
+.iv-journey{min-height:55vh;border-top:3px solid var(--iv-magenta);}
+.iv-journey-shell{max-width:880px;}
+.iv-progress{display:flex;align-items:center;gap:9px;min-width:0;padding:9px 10px;border:1px solid var(--iv-line);border-radius:10px;color:var(--iv-subtle);font-size:12px;font-weight:550;line-height:1.3;background:#fff;}
+.iv-progress-active{border-color:var(--iv-night);color:var(--iv-night);box-shadow:inset 0 -3px 0 var(--iv-magenta);}
+.iv-progress-active .iv-step-number{background:var(--iv-night);color:#fff;}
+.iv-progress-complete .iv-step-number{background:var(--iv-mint);color:var(--iv-night);}
+.iv-form-panel input:not([type=checkbox]):not([type=radio]),.iv-form-panel textarea,.iv-journey input:not([type=checkbox]):not([type=radio]){min-height:44px;border-radius:9px;background:#fff;}
+.iv-privacy summary{color:var(--iv-night);}
+.iv-answer{display:flex;align-items:center;gap:12px;border:1px solid var(--iv-line);border-radius:9px;padding-inline:12px;background:#fff;min-height:44px;}
+.iv-answer-selected{border-color:var(--iv-night);background:#f0effb;box-shadow:inset 3px 0 var(--iv-magenta);}
+.iv-timeline-item{background:#fff;border:1px solid var(--iv-line);border-radius:12px;}
+.iv-timeline-active{border-color:var(--iv-night);box-shadow:inset 4px 0 var(--iv-magenta);}
+.iv-next-action{background:#e2fbf6;border-radius:8px;color:var(--iv-night);}
+@media (max-width:480px){.iv-progress{padding:8px;gap:6px;}.iv-step-number{flex-basis:26px;height:26px;}.iv-action{min-height:46px;}.iv-form-panel>.iv-action{width:100%;}}
+@media (prefers-reduced-motion:reduce){.iv-action{transition:none;}}

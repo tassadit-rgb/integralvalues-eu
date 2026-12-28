@@ -1,5 +1,6 @@
 import { createFileRoute, Link, Outlet, useRouterState } from "@tanstack/react-router";
-import { SiteLayout, PageHero, Section, CardTile } from "@/components/site/site-layout";
+import { SiteLayout } from "@/components/site/site-layout";
+import { ArrowRight, ShieldCheck, Globe2, GraduationCap } from "lucide-react";
 import { ReferralCapture } from "@/components/site/affiliate-form";
 import {
   Accordion,
@@ -7,7 +8,6 @@ import {
   AccordionItem,
   AccordionTrigger,
 } from "@/components/ui/accordion";
-import { EmotiveImage } from "@/components/site/emotive-image";
 import humanAffiliate from "@/assets/human-affiliate.jpg";
 
 export const Route = createFileRoute("/affiliate")({
@@ -63,144 +63,79 @@ function AffiliatePage() {
   const showingStatus = useRouterState({select: state => state.matches.some(match => match.routeId === "/affiliate/status")});
   if (showingStatus) return <Outlet />;
   return (
-    <SiteLayout>
-      <PageHero
-        eyebrow="Practitioners"
-        title="Become an Integral Values affiliate."
-        lead="A network of psychologists, coaches, supervisors and intercultural experts practising under one integrative charter — with full clinical sovereignty and shared standards."
-        quote="You're not alone."
-      />
-
-      <EmotiveImage
-        src={humanAffiliate}
-        alt="Practitioners standing together in a bright modern atrium"
-        caption="A network held by shared standards."
-      />
-
-      <Section eyebrow="Why affiliate" title="What the network offers">
-        <div className="grid gap-8 md:grid-cols-3">
-          <CardTile
-            meta="Practice"
-            title="Clinical sovereignty"
-            body="You keep full responsibility for your clinical and coaching decisions. The charter frames ethics and quality, never your method."
-          />
-          <CardTile
-            meta="Missions"
-            title="B2B & institutional access"
-            body="Priority access to corporate, institutional and cross-cultural missions sourced through CORE and our partner organisations."
-          />
-          <CardTile
-            meta="Growth"
-            title="Supervision & certification"
-            body="ICF-standard supervision, recorded session review and a structured certification path inside the Associate Network."
-          />
-        </div>
-      </Section>
-
-      <Section muted eyebrow="Solidarity clause" title="A capped, protected commitment">
-        <div className="grid gap-10 md:grid-cols-2">
-          <div className="space-y-5 text-sm leading-relaxed text-muted-foreground">
-            <p>
-              Every affiliate commits a capped share of their declared annual
-              time to solidarity work — an indicative 5 to 10 %, spread across
-              supervision, teaching and transmission, and supervised solidarity
-              sessions.
-            </p>
-            <p>
-              The clause is protective by design: it has no negative impact on
-              standard remuneration, it grants priority access to B2B and
-              institutional missions, and it carries internal statutory
-              recognition within the network.
-            </p>
+    <SiteLayout focused>
+      <div className="iv-executive">
+        <section className="iv-executive-hero">
+          <div className="iv-executive-shell grid items-center gap-8 lg:grid-cols-[1.4fr_1fr]">
+            <div>
+              <p className="iv-kicker">Integral Values · Associate Network</p>
+              <h1 className="iv-display mt-3">Practise independently.<br/>Grow together.</h1>
+              <p className="mt-4 max-w-xl text-base leading-relaxed text-white/85">A network of psychologists, coaches, supervisors and intercultural specialists. Shared standards. Full clinical sovereignty.</p>
+              <div className="mt-7 flex flex-wrap items-center gap-4">
+                <Link to="/apply" className="iv-action iv-action-light">Start my application <ArrowRight size={18}/></Link>
+                <Link to="/affiliate/status" className="iv-text-link-light">Track your application status</Link>
+              </div>
+              <p className="mt-5 text-sm text-white/70">Four steps · Six screening questions · Three professional referees</p>
+            </div>
+            <div className="hidden overflow-hidden rounded-2xl border border-white/15 lg:block">
+              <img src={humanAffiliate} alt="Practitioners together in a bright modern atrium" className="h-64 w-full object-cover"/>
+            </div>
           </div>
-          <dl className="space-y-5 border-t border-border pt-6 text-sm leading-relaxed md:border-l md:border-t-0 md:pl-10 md:pt-0">
+        </section>
+
+        <section className="iv-executive-shell py-9">
+          <h2 className="iv-section-title">What affiliation offers</h2>
+          <div className="mt-5 grid gap-3 md:grid-cols-3">
+            {[
+              {Icon:ShieldCheck, title:"Clinical sovereignty", body:"Keep your clients, methods and professional responsibility. The charter frames ethics and quality."},
+              {Icon:Globe2, title:"B2B & institutional access", body:"Priority access to corporate, institutional and intercultural missions through CORE and partners."},
+              {Icon:GraduationCap,title:"Supervision & certification",body:"ICF-standard supervision, recorded session review and a structured certification path."},
+            ].map(({Icon,title,body})=><article key={title} className="iv-panel p-5"><Icon aria-hidden="true" size={23} className="iv-icon"/><h3 className="mt-3 font-semibold">{title}</h3><p className="mt-2 text-sm leading-relaxed iv-subtle">{body}</p></article>)}
+          </div>
+        </section>
+
+        <section className="iv-executive-shell pb-9">
+          <div className="iv-panel grid gap-6 p-6 md:grid-cols-2 md:p-8">
             <div>
-              <dt className="font-serif text-base text-cyan">Supervision</dt>
-              <dd className="text-muted-foreground">
-                Supporting peers and newer practitioners under ICF standards.
-              </dd>
+              <p className="iv-kicker iv-kicker-dark">The commitment</p>
+              <h2 className="iv-section-title mt-2">A protected contribution</h2>
+              <p className="mt-3 text-sm leading-relaxed iv-subtle">An indicative 5–10% of declared annual time for supervision, teaching, transmission and supervised solidarity sessions. It does not reduce standard remuneration and grants priority mission access and internal statutory recognition.</p>
             </div>
-            <div>
-              <dt className="font-serif text-base text-purple">Transmission</dt>
-              <dd className="text-muted-foreground">
-                Teaching, training and contributing to shared clinical practice.
-              </dd>
+            <div className="md:border-l md:pl-8">
+              <p className="iv-kicker iv-kicker-dark">Supervision & certification</p>
+              <dl className="mt-3 grid grid-cols-2 gap-4">
+                <div><dt className="text-sm iv-subtle">1:1 supervision</dt><dd className="iv-amount">€250<span className="text-sm font-normal"> / session</span></dd></div>
+                <div><dt className="text-sm iv-subtle">Full path</dt><dd className="iv-amount">€2,500</dd></div>
+              </dl>
+              <p className="mt-3 text-sm leading-relaxed iv-subtle">Supervision cycle, recorded session review (€200 per record), written reflection and final certification review.</p>
             </div>
-            <div>
-              <dt className="font-serif text-base text-pink">
-                Solidarity sessions
-              </dt>
-              <dd className="text-muted-foreground">
-                Supervised sessions for people who could not otherwise access
-                care.
-              </dd>
-            </div>
-          </dl>
-        </div>
-      </Section>
+          </div>
+        </section>
 
-      <Section eyebrow="Path" title="Supervision & certification">
-        <div className="grid gap-8 md:grid-cols-2">
-          <CardTile
-            meta="€250 / session"
-            title="1:1 supervision"
-            body="ICF-standard supervision sessions to refine presence, posture and clinical judgement."
-          />
-          <CardTile
-            meta="€2 500 full path"
-            title="Certification path"
-            body="Supervision cycle, recorded session review (€200 per record) and final certification review, then entry to the Associate Network."
-          />
-        </div>
-      </Section>
+        <section className="iv-executive-shell pb-9">
+          <div className="iv-panel px-6 py-7 md:px-8">
+            <div className="flex flex-wrap items-baseline justify-between gap-2"><h2 className="iv-section-title">Your application</h2><p className="text-sm iv-subtle">Individual review · reply within ten working days</p></div>
+            <ol className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+              {["Create a private link","Open your link","Answer six questions","Profile & three referees"].map((item,i)=><li className="flex min-w-0 items-center gap-3 text-sm font-medium" key={item}><span className="iv-step-number">{i+1}</span>{item}</li>)}
+            </ol>
+            <div className="mt-6 flex flex-wrap items-center gap-4"><Link to="/apply" className="iv-action">Start my application <ArrowRight size={17}/></Link><Link to="/affiliate/status" className="iv-text-link">Track your application status</Link></div>
+          </div>
+        </section>
 
-      <Section muted eyebrow="Apply" title="Affiliate application">
-        <p className="mb-8 max-w-2xl text-sm leading-relaxed text-muted-foreground">
-          The application happens on its own page: confirm your email ID with a
-          private link, answer the screening questions, complete your profile
-          and name three referees for review. We reply within ten working days.
-        </p>
-        <div className="flex flex-wrap items-center gap-6">
-          <Link
-            to="/apply"
-            className="inline-flex items-center rounded-full bg-primary px-8 py-3 text-sm font-medium text-primary-foreground"
-          >
-            Start my application
-          </Link>
-          <Link to="/affiliate/status" className="text-sm text-primary underline">
-            Track your application status
-          </Link>
-        </div>
-      </Section>
-
-
-
-      <Section eyebrow="Referral" title="Refer a practitioner">
-        <div className="grid gap-10 md:grid-cols-2">
-          <p className="text-sm leading-relaxed text-muted-foreground">
-            Already part of the network, or know a practitioner who belongs
-            here? Generate a unique referral code, share the link, and every
-            application opened through it is attributed to you automatically.
-          </p>
-          <ReferralCapture />
-        </div>
-      </Section>
-
-      <Section muted eyebrow="FAQ" title="Affiliate questions">
-        <Accordion type="single" collapsible className="max-w-3xl">
-          {FAQ.map((f) => (
-            <AccordionItem key={f.q} value={f.q}>
-              <AccordionTrigger className="text-left font-serif text-lg text-ink">
-                {f.q}
-              </AccordionTrigger>
-              <AccordionContent className="text-sm leading-relaxed text-muted-foreground">
-                {f.a}
-              </AccordionContent>
-            </AccordionItem>
-          ))}
-        </Accordion>
-      </Section>
-
+        <section className="iv-executive-shell pb-10 grid gap-8 lg:grid-cols-[1.2fr_1fr]">
+          <div>
+            <h2 className="iv-section-title">Before you apply</h2>
+            <Accordion type="single" collapsible className="mt-3">
+              {FAQ.map(f=><AccordionItem key={f.q} value={f.q}><AccordionTrigger className="text-left text-sm font-semibold">{f.q}</AccordionTrigger><AccordionContent className="text-sm leading-relaxed iv-subtle">{f.a}</AccordionContent></AccordionItem>)}
+            </Accordion>
+          </div>
+          <div className="iv-panel p-6">
+            <h2 className="iv-section-title">Refer a practitioner</h2>
+            <p className="mt-2 mb-5 text-sm leading-relaxed iv-subtle">Generate and share your referral link. Applications opened through it are attributed to your code.</p>
+            <ReferralCapture/>
+          </div>
+        </section>
+      </div>
     </SiteLayout>
   );
 }

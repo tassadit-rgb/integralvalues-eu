@@ -3,11 +3,8 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { z } from "zod";
 import { toast } from "sonner";
 import { useServerFn } from "@tanstack/react-start";
-import {
-  SiteLayout,
-  PageHero,
-  Section,
-} from "@/components/site/site-layout";
+import { SiteLayout } from "@/components/site/site-layout";
+import { ArrowLeft, ArrowRight, ShieldCheck, CheckCircle2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
@@ -109,43 +106,32 @@ function Field({
 }) {
   return (
     <div className="space-y-2">
-      <Label htmlFor={id} className="text-xs uppercase tracking-[0.14em]">
+      <Label htmlFor={id} className="text-sm font-medium">
         {label}
       </Label>
       {children}
-      {error && <p className="text-xs text-primary">{error}</p>}
+      {error && <p role="alert" className="text-xs text-primary">{error}</p>}
     </div>
   );
 }
 
 function Steps({ current }: { current: number }) {
-  const labels = ["Your email", "Secure link", "Questions", "Referees"];
+  const labels = ["Email", "Secure link", "Screening", "Profile & referees"];
   return (
-    <ol className="mb-10 flex flex-wrap gap-3 text-xs uppercase tracking-[0.14em]">
-      {labels.map((l, i) => (
-        <li
-          key={l}
-          className={`border px-4 py-2 ${
-            i === current
-              ? "border-primary text-primary"
-              : i < current
-                ? "border-border text-muted-foreground"
-                : "border-border/60 text-muted-foreground/60"
-          }`}
-        >
-          {i + 1}. {l}
-        </li>
-      ))}
-    </ol>
+    <nav aria-label="Application progress" className="mb-6">
+      <ol className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+        {labels.map((label,i)=><li key={label} aria-current={i===current?"step":undefined} className={`iv-progress ${i===current?"iv-progress-active":i<current?"iv-progress-complete":""}`}>
+          <span className="iv-step-number">{i<current?<CheckCircle2 size={16} aria-hidden="true"/>:i+1}</span><span>{label}</span>
+        </li>)}
+      </ol>
+    </nav>
   );
 }
 
 function PrivacyNotice() {
   return (
-    <div className="max-w-2xl border border-border bg-card p-6 text-sm leading-relaxed text-muted-foreground">
-      <h3 className="font-serif text-xl text-ink">
-        How we handle your information
-      </h3>
+    <details className="iv-panel iv-privacy p-4 text-sm leading-relaxed iv-subtle">
+      <summary className="cursor-pointer font-semibold">How we handle your information</summary>
       <ul className="mt-4 space-y-2">
         <li>
           <span className="text-ink">Controller.</span> Integral Values Psy &amp;
@@ -176,7 +162,7 @@ function PrivacyNotice() {
           .
         </li>
       </ul>
-    </div>
+    </details>
   );
 }
 
@@ -381,26 +367,34 @@ function ApplyPage() {
     );
 
   return (
-    <SiteLayout>
-      <PageHero
-        eyebrow="Associate Network"
-        title="Apply"
-        lead="Four steps: create your secure application link, answer the screening questions, complete your profile and name three referees for review."
-      />
-
-      <Section muted eyebrow="Application" title="Your application">
-        {step < 4 && <Steps current={Math.min(step, 3)} />}
+    <SiteLayout focused>
+      <div className="iv-executive iv-journey">
+        <div className="iv-executive-shell iv-journey-shell py-7 sm:py-10">
+          <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+            <Link to="/affiliate" className="iv-text-link inline-flex items-center gap-2"><ArrowLeft size={16}/> Associate Network</Link>
+            <Link to="/affiliate/status" className="iv-text-link">Track an existing application</Link>
+          </div>
+          <div className="mb-6">
+            <p className="iv-kicker iv-kicker-dark">Associate Network · {step < 4 ? `Step ${step+1} of 4` : "Complete"}</p>
+            <h1 className="iv-display iv-display-small mt-2">Your application</h1>
+            <p className="mt-2 text-sm iv-subtle">A focused, private application. Six questions, professional profile and three referees.</p>
+          </div>
+          {step < 4 && <Steps current={Math.min(step, 3)} />}
+          <section aria-label="Application form" className="iv-panel iv-form-panel p-5 sm:p-8">
+            <div className="mb-5 flex items-center justify-between gap-3">
+              <h2 className="iv-section-title" tabIndex={-1}>{["Start with your email","Your private link","Check your eligibility","Complete your profile","Application submitted"][Math.min(step,4)]}</h2>
+              <ShieldCheck className="iv-icon shrink-0" size={23} aria-hidden="true"/>
+            </div>
 
         {step === 0 && (
-          <form method="post" onSubmit={onStart} noValidate className="max-w-xl space-y-6">
+          <form method="post" onSubmit={onStart} noValidate className="space-y-5">
             <p className="text-sm leading-relaxed text-muted-foreground">
-              Start with a valid email address we can use to contact you if your
-              application moves forward. We create a private application link
-              that expires after seven days.
+              Enter the email address we can use if your application moves forward. Your private link expires after seven days.
             </p>
-            <Field id="apply_email" label="Email ID" error={emailError ?? undefined}>
+            <Field id="apply_email" label="Email address" error={emailError ?? undefined}>
               <Input
                 id="apply_email"
+                autoComplete="email"
                 type="email"
                 value={email}
                 maxLength={255}
@@ -421,14 +415,14 @@ function ApplyPage() {
               &amp; Co may store my email address to create and manage this
               application.
             </ConsentBox>
-            <Button type="submit" size="lg" disabled={busy}>
-              {busy ? "Preparing…" : "Create my secure link"}
+            <Button type="submit" size="lg" disabled={busy} className="iv-action">
+              {busy ? "Preparing…" : "Create my secure link"}<ArrowRight size={17} aria-hidden="true"/>
             </Button>
           </form>
         )}
 
         {step === 1 && confirmLink && (
-          <div className="max-w-2xl border border-border bg-card p-8">
+          <div className="iv-subpanel p-5 sm:p-6">
             <h3 className="font-serif text-2xl text-ink">
               Open your secure application link
             </h3>
@@ -437,20 +431,21 @@ function ApplyPage() {
               <span className="text-primary">{email}</span>. Open it to unlock
               the questionnaire. Keep it private; it expires after seven days.
             </p>
-            <p className="mt-4 break-all rounded-sm bg-background p-4 text-sm text-muted-foreground">
+            <p className="mt-4 break-all rounded-xl border bg-white p-3 text-xs iv-subtle">
               {confirmLink}
             </p>
             <div className="mt-6 flex flex-wrap gap-4">
               <Button
-                onClick={() => {
-                  navigator.clipboard?.writeText(confirmLink);
-                  toast.success("Secure link copied.");
+                variant="outline"
+                onClick={async () => {
+                  try { await navigator.clipboard.writeText(confirmLink); toast.success("Secure link copied."); }
+                  catch { toast.error("Copy the private link manually."); }
                 }}
               >
                 Copy link
               </Button>
               <Button
-                variant="outline"
+                className="iv-action"
                 onClick={() => {
                   window.location.href = confirmLink;
                 }}
@@ -505,7 +500,7 @@ function ApplyPage() {
         )}
 
         {step === 3 && (
-          <form method="post" onSubmit={onSubmitAll} noValidate className="space-y-10">
+          <form method="post" onSubmit={onSubmitAll} noValidate className="space-y-7">
             <div className="space-y-6">
               <p className="text-sm text-muted-foreground">
                 Applying as <span className="text-primary">{email}</span>
@@ -599,7 +594,7 @@ function ApplyPage() {
 
             <div className="space-y-6">
               <div>
-                <h3 className="font-serif text-2xl text-ink">
+                <h3 className="iv-section-title">
                   Three referees for review
                 </h3>
                 <p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted-foreground">
@@ -611,7 +606,7 @@ function ApplyPage() {
               {referees.map((r, i) => (
                 <div
                   key={i}
-                  className="grid gap-6 border border-border bg-card p-6 sm:grid-cols-3"
+                  className="iv-subpanel grid gap-4 p-4 sm:grid-cols-3"
                 >
                   <Field
                     id={`referee_${i}_name`}
@@ -696,8 +691,8 @@ function ApplyPage() {
             </div>
 
             <div className="flex flex-wrap items-center gap-4">
-              <Button type="submit" size="lg" disabled={busy}>
-                {busy ? "Sending…" : "Submit application"}
+              <Button type="submit" size="lg" disabled={busy} className="iv-action">
+                {busy ? "Sending…" : "Submit application"}<ArrowRight size={17} aria-hidden="true"/>
               </Button>
               <p className="text-xs leading-relaxed text-muted-foreground">
                 Your data is processed solely to review your application and
@@ -716,24 +711,26 @@ function ApplyPage() {
               with the next step.
             </p>
             {reference && (
-              <div className="mt-6 border border-border bg-background p-6">
+              <div className="mt-5 iv-panel p-5">
                 <p className="text-xs uppercase tracking-[0.14em] text-muted-foreground">
                   Your reference code
                 </p>
-                <p className="mt-2 font-serif text-3xl text-primary">
+                <p className="mt-2 break-all text-xl font-semibold text-ink">
                   {reference}
                 </p>
                 <Link
                   to="/affiliate/status"
-                  className="mt-4 inline-block text-sm text-primary underline"
+                  className="iv-action mt-4 inline-flex"
                 >
-                  Track my application
+                  Track my application <ArrowRight size={17}/>
                 </Link>
               </div>
             )}
           </div>
         )}
-      </Section>
+          </section>
+        </div>
+      </div>
     </SiteLayout>
   );
 }

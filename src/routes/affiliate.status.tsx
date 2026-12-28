@@ -2,7 +2,8 @@ import { useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { z } from "zod";
-import { SiteLayout, PageHero, Section } from "@/components/site/site-layout";
+import { SiteLayout } from "@/components/site/site-layout";
+import { ArrowLeft, ArrowRight, ShieldCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -120,25 +121,30 @@ function StatusPage() {
   const current = result ? stageIndex(result.status) : 0;
 
   return (
-    <SiteLayout>
-      <PageHero
-        eyebrow="Affiliates"
-        title="Follow your application."
-        lead="Enter the reference code from your confirmation and the email you applied with to see where your file stands and what happens next."
-        quote="You're not alone."
-      />
-
-      <Section eyebrow="Lookup" title="Check your application status">
+    <SiteLayout focused>
+      <div className="iv-executive iv-journey">
+        <div className="iv-executive-shell iv-journey-shell py-7 sm:py-10">
+          <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+            <Link to="/affiliate" className="iv-text-link inline-flex items-center gap-2"><ArrowLeft size={16}/> Associate Network</Link>
+            <Link to="/apply" className="iv-text-link">Start an application</Link>
+          </div>
+          <div className="mb-6">
+            <p className="iv-kicker iv-kicker-dark">Associate Network · Application status</p>
+            <h1 className="iv-display iv-display-small mt-2">Check your application status</h1>
+            <p className="mt-2 text-sm iv-subtle">Your current stage, next action and latest update. Use the reference and email from your application.</p>
+          </div>
+          <section aria-label="Status lookup" className="iv-panel p-5 sm:p-8">
+            <div className="mb-5 flex items-center justify-between"><h2 className="iv-section-title">Find your application</h2><ShieldCheck size={23} className="iv-icon" aria-hidden="true"/></div>
         <form
           method="post"
           onSubmit={onSubmit}
           noValidate
-          className="grid max-w-2xl gap-6 sm:grid-cols-2"
+          className="grid gap-4 sm:grid-cols-2"
         >
           <div className="space-y-2">
             <Label
               htmlFor="reference_code"
-              className="text-xs uppercase tracking-[0.14em]"
+              className="text-sm font-medium"
             >
               Reference code
             </Label>
@@ -150,7 +156,7 @@ function StatusPage() {
               onChange={(e) => setReference(e.target.value)}
             />
             {errors["reference_code"] && (
-              <p className="text-xs text-primary">{errors["reference_code"]}</p>
+              <p role="alert" className="text-xs text-primary">{errors["reference_code"]}</p>
             )}
           </div>
           <div className="space-y-2">
@@ -165,21 +171,21 @@ function StatusPage() {
               onChange={(e) => setEmail(e.target.value)}
             />
             {errors["email"] && (
-              <p className="text-xs text-primary">{errors["email"]}</p>
+              <p role="alert" className="text-xs text-primary">{errors["email"]}</p>
             )}
           </div>
           <div className="sm:col-span-2">
-            <Button type="submit" size="lg" disabled={busy}>
-              {busy ? "Checking…" : "Check status"}
+            <Button type="submit" size="lg" disabled={busy} className="iv-action">
+              {busy ? "Checking…" : "Check status"} <ArrowRight size={17} aria-hidden="true"/>
             </Button>
           </div>
         </form>
 
         {notFound && (
-          <p className="mt-8 max-w-2xl text-sm leading-relaxed text-muted-foreground">
+          <p role="status" className="mt-5 iv-subpanel p-4 text-sm leading-relaxed iv-subtle">
             No application matches that reference code and email. Check both
             entries, or{" "}
-            <Link to="/affiliate" className="text-primary underline">
+            <Link to="/apply" className="iv-text-link">
               submit a new application
             </Link>
             .
@@ -187,12 +193,12 @@ function StatusPage() {
         )}
 
         {result && (
-          <div className="mt-10 space-y-8">
-            <div className="border border-border bg-card p-8">
+          <div className="mt-6 space-y-4" aria-live="polite">
+            <div className="iv-subpanel p-5 sm:p-6">
               <p className="text-xs uppercase tracking-[0.14em] text-muted-foreground">
                 Reference {result.reference_code}
               </p>
-              <h3 className="mt-2 font-serif text-2xl text-ink">
+              <h3 className="mt-2 iv-section-title">
                 {result.full_name}
               </h3>
               <p className="mt-3 text-sm text-muted-foreground">
@@ -218,7 +224,7 @@ function StatusPage() {
 
             {declined ? (
               <div className="border border-border bg-card p-8">
-                <h4 className="font-serif text-xl text-ink">{DECLINED.title}</h4>
+                <h4 className="text-base font-semibold">{DECLINED.title}</h4>
                 <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
                   {DECLINED.body}
                 </p>
@@ -227,20 +233,17 @@ function StatusPage() {
                 </p>
               </div>
             ) : (
-              <ol className="space-y-4">
+              <ol className="space-y-2">
                 {STAGES.map((stage, i) => {
                   const done = i < current;
                   const active = i === current;
                   return (
                     <li
                       key={stage.key}
-                      className={`border p-6 ${
-                        active
-                          ? "border-primary bg-card"
-                          : "border-border bg-card/60"
-                      }`}
+                      aria-current={active?"step":undefined}
+                      className={`iv-timeline-item p-4 ${active?"iv-timeline-active":""}`}
                     >
-                      <div className="flex items-baseline gap-4">
+                      <div className="flex flex-wrap items-baseline gap-3">
                         <span
                           className={`text-xs uppercase tracking-[0.14em] ${
                             done || active
@@ -258,8 +261,8 @@ function StatusPage() {
                         {stage.body}
                       </p>
                       {active && (
-                        <p className="mt-3 text-sm leading-relaxed text-ink">
-                          Next step — {stage.next}
+                        <p className="mt-3 iv-next-action p-3 text-sm leading-relaxed">
+                          <strong>Next step</strong> · {stage.next}
                         </p>
                       )}
                     </li>
@@ -269,7 +272,9 @@ function StatusPage() {
             )}
           </div>
         )}
-      </Section>
+          </section>
+        </div>
+      </div>
     </SiteLayout>
   );
 }

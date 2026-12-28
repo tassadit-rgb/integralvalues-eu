@@ -50,6 +50,8 @@ function ContactPage() {
     const form = e.currentTarget;
     const fd = new FormData(form);
     if(fd.get("notice") !== "on") { toast.error("Please acknowledge the privacy notice."); return; }
+    const message = String(fd.get("message") ?? "").trim();
+    if (message.length < 5) { toast.error("Please enter an inquiry of at least five characters."); return; }
     setSending(true);
     try {
       await send({
@@ -61,7 +63,7 @@ function ContactPage() {
           country: String(fd.get("country") ?? ""),
           role: String(fd.get("role") ?? ""),
           interest,
-          message: String(fd.get("message") ?? ""),
+          message,
           notice: true,
         },
       });
@@ -141,8 +143,8 @@ function ContactPage() {
 
             <div className="space-y-2">
               <Label htmlFor="message">Your inquiry</Label>
-              <Textarea id="message" name="message" rows={6} required maxLength={4000} />
-              <p className="text-xs text-muted-foreground">General inquiries only. Please do not include medical or clinical details.</p>
+              <Textarea id="message" name="message" rows={6} required minLength={5} maxLength={4000} />
+              <p className="text-xs text-muted-foreground">At least five characters. General inquiries only; please do not include medical or clinical details.</p>
             </div>
 
             <label className="flex items-start gap-2 text-xs text-muted-foreground">

@@ -190,15 +190,15 @@ export function SiteFooter() {
   );
 }
 
-export function SiteLayout({ children }: { children: ReactNode }) {
+export function SiteLayout({ children, focused = false }: { children: ReactNode; focused?: boolean }) {
   return (
     <div className="min-h-screen bg-background">
       <SiteHeader />
-      <main className="pb-20 lg:pb-0">{children}</main>
+      <main className={focused ? "" : "pb-20 lg:pb-0"}>{children}</main>
       <SiteFooter />
-      <div className="fixed inset-x-0 bottom-0 z-40 border-t border-border/60 bg-background/95 px-4 py-3 backdrop-blur-md lg:hidden">
+      {!focused && <div className="fixed inset-x-0 bottom-0 z-40 border-t border-border/60 bg-background/95 px-4 py-3 backdrop-blur-md lg:hidden">
         <BookButton className="w-full py-3.5" />
-      </div>
+      </div>}
     </div>
   );
 }

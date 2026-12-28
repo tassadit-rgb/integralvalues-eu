@@ -123,7 +123,7 @@ export function AffiliateScreening({
 
   if (result === "not_eligible") {
     return (
-      <div className="border border-border bg-card p-8">
+      <div className="iv-subpanel p-5 sm:p-6">
         <h3 className="font-serif text-2xl text-ink">
           Affiliation is not open to you yet.
         </h3>
@@ -143,8 +143,8 @@ export function AffiliateScreening({
 
   if (result) {
     return (
-      <div className="border border-border bg-card p-8">
-        <p className="text-xs uppercase tracking-[0.14em] text-muted-foreground">
+      <div className="iv-subpanel p-5 sm:p-6">
+        <p className="iv-kicker iv-kicker-dark">
           Screening complete
         </p>
         <h3 className="mt-2 font-serif text-2xl text-ink">
@@ -158,7 +158,7 @@ export function AffiliateScreening({
             : "Your profile qualifies for review. We will address the points you flagged during the intake interview."}
         </p>
         <div className="mt-6 flex flex-wrap gap-4">
-          <Button onClick={() => onComplete(answers, result)}>
+          <Button className="iv-action" onClick={() => onComplete(answers, result)}>
             Continue to the application
           </Button>
           <Button variant="outline" onClick={() => setResult(null)}>
@@ -170,36 +170,35 @@ export function AffiliateScreening({
   }
 
   return (
-    <form onSubmit={submit} className="space-y-8">
+    <form onSubmit={submit} className="space-y-5">
       <p className="max-w-2xl text-sm leading-relaxed text-muted-foreground">
-        Before registering, please answer six short screening questions. They
-        take about two minutes and confirm that affiliation is the right path
-        for you.
+        Six short questions, about two minutes. Choose the answer that best reflects your practice.
       </p>
 
+      <p className="iv-kicker iv-kicker-dark" role="status">{Object.keys(answers).length} of {SCREENING_QUESTIONS.length} answered</p>
       {SCREENING_QUESTIONS.map((q, i) => (
-        <fieldset key={q.id} className="border-t border-border pt-6">
+        <fieldset key={q.id} className="iv-subpanel p-4 sm:p-5">
           <legend className="sr-only">{q.question}</legend>
           <p className="text-xs uppercase tracking-[0.14em] text-muted-foreground">
             Question {i + 1} of {SCREENING_QUESTIONS.length}
           </p>
-          <p className="mt-2 font-serif text-lg text-ink">{q.question}</p>
+          <p className="mt-2 text-base font-semibold">{q.question}</p>
           {q.help && (
             <p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted-foreground">
               {q.help}
             </p>
           )}
           <RadioGroup
-            className="mt-4 space-y-3"
+            className="mt-3 grid gap-2"
             value={answers[q.id] ?? ""}
             onValueChange={(v) => setAnswers((prev) => ({ ...prev, [q.id]: v }))}
           >
             {q.options.map((o) => (
-              <div key={o.value} className="flex items-center gap-3">
+              <div key={o.value} className={`iv-answer ${answers[q.id]===o.value?"iv-answer-selected":""}`}>
                 <RadioGroupItem id={`${q.id}-${o.value}`} value={o.value} />
                 <Label
                   htmlFor={`${q.id}-${o.value}`}
-                  className="text-sm font-normal text-muted-foreground"
+                  className="flex flex-1 cursor-pointer items-center py-3 text-sm font-medium"
                 >
                   {o.label}
                 </Label>
@@ -215,7 +214,7 @@ export function AffiliateScreening({
         </p>
       )}
 
-      <Button type="submit" size="lg">
+      <Button type="submit" size="lg" className="iv-action">
         See my screening result
       </Button>
     </form>
