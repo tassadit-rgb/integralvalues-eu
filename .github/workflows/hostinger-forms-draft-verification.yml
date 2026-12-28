@@ -40,9 +40,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22.22.0'
-      - name: Resolve public npm dependencies and make temporary lock
-        run: npm install --package-lock-only --ignore-scripts --no-audit --no-fund
-      - name: Install using the temporary lock
+      - name: Install using committed public npm lock
         run: npm ci --no-audit --no-fund
       - name: Verify unit and wiring policies
         run: npm run test:forms
@@ -52,11 +50,6 @@ jobs:
         shell: bash
         run: |
           docker cp "${{ job.services.mysql.id }}:/var/lib/mysql/ca.pem" /tmp/iv-ci-mysql-ca.pem
-          {
-            echo "IV_FORMS_DB_CA<<IV_DB_CA_EOF"
-            cat /tmp/iv-ci-mysql-ca.pem
-            echo "IV_DB_CA_EOF"
-          } >> "$GITHUB_ENV"
       - name: Verify production SSR routes and OM endpoints against isolated MySQL
         env:
           IV_FORMS_DB_HOST: '127.0.0.1'
@@ -67,11 +60,5 @@ jobs:
         shell: bash
         run: |
           test -f .output/server/index.mjs
+          export IV_FORMS_DB_CA="$(cat /tmp/iv-ci-mysql-ca.pem)"
           node tests/production-smoke.mjs
-      - name: Retain generated public npm lock for review
-        if: always() && hashFiles('package-lock.json') != ''
-        uses: actions/upload-artifact@v4
-        with:
-          name: hostinger-forms-package-lock
-          path: package-lock.json
-          retention-days: 1
