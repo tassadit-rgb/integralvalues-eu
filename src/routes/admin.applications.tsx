@@ -1,9 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
-import type { Session } from "@supabase/supabase-js";
 import { toast } from "sonner";
-import { supabase } from "@/integrations/supabase/client";
 import { SiteLayout, PageHero, Section } from "@/components/site/site-layout";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -14,6 +12,9 @@ import {
   listApplications,
   updateApplication,
   isCurrentUserAdmin,
+  signInFormsAdmin, signOutFormsAdmin,
+  listContactRequests, listNewsletterMembers, unsubscribeNewsletterMember,
+  type ContactRequest, type NewsletterMember,
   type AdminApplication,
   type ApplicationStage,
 } from "@/lib/admin-applications.functions";
@@ -49,19 +50,11 @@ const STAGE_LABEL: Record<ApplicationStage, string> = {
 };
 
 function AdminApplicationsPage() {
-  const [session, setSession] = useState<Session | null>(null);
-  const [checked, setChecked] = useState(false);
-
+  const [admin, setAdmin] = useState<boolean | null>(null);
+  const check = useServerFn(isCurrentUserAdmin);
   useEffect(() => {
-    supabase.auth.getSession().then(({ data }) => {
-      setSession(data.session);
-      setChecked(true);
-    });
-    const { data: sub } = supabase.auth.onAuthStateChange((_e, s) =>
-      setSession(s),
-    );
-    return () => sub.subscription.unsubscribe();
-  }, []);
+    check({}).then(setAdmin).catch(() => setAdmin(false));
+  }, [check]);
 
   return (
     <SiteLayout>
@@ -71,19 +64,20 @@ function AdminApplicationsPage() {
         lead="Review affiliate applications, filter them by stage and record the next step for each applicant."
       />
       <Section eyebrow="Review" title="Affiliate applications">
-        {!checked ? (
+        {admin === null ? (
           <p className="text-sm text-muted-foreground">Loading…</p>
-        ) : !session ? (
-          <SignInCard />
+        ) : !admin ? (
+          <SignInCard onSignedIn={() => setAdmin(true)} />
         ) : (
-          <Dashboard />
+          <Dashboard onSignedOut={() => setAdmin(false)} />
         )}
       </Section>
     </SiteLayout>
   );
 }
 
-function SignInCard() {
+function SignInCard({onSignedIn}:{onSignedIn:()=>void}) {
+  const login = useServerFn(signInFormsAdmin);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
@@ -93,16 +87,18 @@ function SignInCard() {
     e.preventDefault();
     setBusy(true);
     setError(null);
-    const { error: err } = await supabase.auth.signInWithPassword({
-      email,
-      password,
-    });
-    setBusy(false);
-    if (err) setError(err.message);
+    try {
+      await login({data:{email,password}});
+      setPassword("");
+      onSignedIn();
+    } catch { setError("Sign in failed. Check your credentials or try again later."); }
+    finally { setBusy(false); }
+
   }
 
   return (
     <form
+      method="post"
       onSubmit={submit}
       className="max-w-md space-y-5 border border-border bg-card p-8"
     >
@@ -142,17 +138,13 @@ function SignInCard() {
   );
 }
 
-function Dashboard() {
+function Dashboard({onSignedOut}:{onSignedOut:()=>void}) {
+  const logout = useServerFn(signOutFormsAdmin);
+  async function signOut() { try { await logout({}); onSignedOut(); } catch { toast.error("Sign out could not be completed."); } }
   const load = useServerFn(listApplications);
-  const checkAdmin = useServerFn(isCurrentUserAdmin);
-  const [admin, setAdmin] = useState<boolean | null>(null);
   const [filter, setFilter] = useState<"all" | ApplicationStage>("all");
   const [rows, setRows] = useState<AdminApplication[]>([]);
   const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    checkAdmin({}).then(setAdmin).catch(() => setAdmin(false));
-  }, [checkAdmin]);
 
   const refresh = useCallback(
     async (status: "all" | ApplicationStage) => {
@@ -168,27 +160,12 @@ function Dashboard() {
     [load],
   );
 
-  useEffect(() => {
-    if (admin) void refresh(filter);
-  }, [admin, filter, refresh]);
-
-  if (admin === null) return <p className="text-sm text-muted-foreground">Checking access…</p>;
-
-  if (!admin) {
-    return (
-      <div className="space-y-4">
-        <p className="text-sm text-muted-foreground">
-          This account does not have administrator access.
-        </p>
-        <Button variant="outline" onClick={() => supabase.auth.signOut()}>
-          Sign out
-        </Button>
-      </div>
-    );
-  }
+  useEffect(() => { void refresh(filter); }, [filter, refresh]);
 
   return (
     <div className="space-y-8">
+      <FormsInbox />
+      <h3 className="font-serif text-2xl text-ink">Affiliate applications</h3>
       <div className="flex flex-wrap items-center gap-3">
         {(["all", ...APPLICATION_STAGES] as const).map((s) => (
           <button
@@ -207,7 +184,7 @@ function Dashboard() {
         <Button
           variant="outline"
           className="ml-auto"
-          onClick={() => supabase.auth.signOut()}
+          onClick={signOut}
         >
           Sign out
         </Button>
@@ -334,6 +311,13 @@ function ApplicationCard({
         </div>
       </dl>
 
+      <div className="mt-6 border-t border-border pt-6 text-sm">
+        <p className="text-xs uppercase tracking-[0.14em] text-muted-foreground">Screening (self-reported)</p>
+        <p>{row.screening_outcome}</p>
+        <dl className="mt-2 grid gap-2 sm:grid-cols-2">{Object.entries(row.screening).map(([key,value])=><div key={key}><dt className="text-muted-foreground">{key}</dt><dd>{value}</dd></div>)}</dl>
+        <p className="mt-5 text-xs uppercase tracking-[0.14em] text-muted-foreground">Referees (private)</p>
+        {row.referees.map((r,i)=><p key={i} className="mt-2">{r.name} · {r.email} · {r.relationship}</p>)}
+      </div>
       <div className="mt-8 grid gap-5 border-t border-border pt-6 sm:grid-cols-[220px_1fr]">
         <div className="space-y-2">
           <Label
@@ -378,4 +362,51 @@ function ApplicationCard({
       </div>
     </article>
   );
+}
+
+function FormsInbox() {
+  const contacts = useServerFn(listContactRequests);
+  const newsletters = useServerFn(listNewsletterMembers);
+  const unsubscribe = useServerFn(unsubscribeNewsletterMember);
+  const [tab,setTab] = useState<"contact"|"newsletter"|null>(null);
+  const [contactRows,setContactRows] = useState<ContactRequest[]>([]);
+  const [members,setMembers] = useState<NewsletterMember[]>([]);
+  const [busy,setBusy] = useState(false);
+  const [error,setError] = useState(false);
+  async function open(next:"contact"|"newsletter") {
+    setTab(next);setBusy(true);setError(false);
+    try {
+      if(next==="contact") setContactRows(await contacts({}));
+      else setMembers(await newsletters({}));
+    } catch {setError(true);}
+    finally {setBusy(false);}
+  }
+  async function optOut(id:string) {
+    if(!window.confirm("Record this person's unsubscribe request?")) return;
+    try {
+      await unsubscribe({data:{id}});
+      await open("newsletter");
+    } catch {toast.error("Could not save the unsubscribe.");}
+  }
+  return <section className="space-y-4 border border-border bg-card p-6">
+    <h3 className="font-serif text-2xl text-ink">Website inquiries & newsletter</h3>
+    <p className="text-sm text-muted-foreground">Private records. New subscriptions are stored here; campaign delivery is not yet connected. Only send to a verified marketing audience and honor unsubscribe requests.</p>
+    <div className="flex gap-2 flex-wrap">
+      <Button variant="outline" disabled={busy} onClick={()=>open("contact")}>Contact inquiries</Button>
+      <Button variant="outline" disabled={busy} onClick={()=>open("newsletter")}>Newsletter memberships</Button>
+    </div>
+    {busy ? <p>Loading…</p> : error ? <p className="text-primary">Could not load records. Try again.</p> : tab==="contact" ? (
+      contactRows.length ? <div className="space-y-4">{contactRows.map(row=><article key={row.id} className="border p-4 text-sm">
+        <h4 className="font-serif text-lg">{row.first_name} {row.last_name}</h4>
+        <p>{row.email} {row.phone && " · "+row.phone}</p>
+        <p>{row.interest} · {new Date(row.created_at).toLocaleDateString()}</p>
+        <p className="whitespace-pre-wrap mt-2">{row.message}</p>
+      </article>)}</div> : <p>No inquiries.</p>
+    ) : tab==="newsletter" ? (
+      members.length ? <div className="space-y-3">{members.map(row=><article key={row.id} className="border p-3 text-sm flex flex-wrap gap-3 justify-between items-center">
+        <div><p>{row.email}</p><p>{row.status} · {new Date(row.consent_at).toLocaleDateString()} · consent {row.consent_version}</p></div>
+        {row.status==="subscribed" && <Button variant="outline" onClick={()=>optOut(row.id)}>Record unsubscribe</Button>}
+      </article>)}</div> : <p>No memberships.</p>
+    ) : null}
+  </section>;
 }

@@ -1,24 +1,19 @@
-// @lovable.dev/vite-tanstack-config already includes the following — do NOT add them manually
-// or the app will break with duplicate plugins:
-//   - tanstackStart, viteReact, tailwindcss, tsConfigPaths, nitro (build-only using cloudflare as a default target),
-//     componentTagger (dev-only), VITE_* env injection, @ path alias, React/TanStack dedupe,
-//     error logger plugins, and sandbox detection (port/host/strictPort).
-// You can pass additional config via defineConfig({ vite: { ... }, etc... }) if needed.
-import process from "node:process";
-import { defineConfig } from "@lovable.dev/vite-tanstack-config";
-import { loadEnv } from "vite";
+import { defineConfig } from "vite";
+import { tanstackStart } from "@tanstack/react-start/plugin/vite";
+import { nitro } from "nitro/vite";
+import viteReact from "@vitejs/plugin-react";
+import tailwindcss from "@tailwindcss/vite";
+import tsconfigPaths from "vite-tsconfig-paths";
 
-// Load all env vars (including non-VITE_ server secrets) into process.env for
-// server routes only. These are NOT injected into the client bundle.
-const serverEnv = loadEnv(process.env.NODE_ENV ?? "development", process.cwd(), "");
-Object.assign(process.env, serverEnv);
-
+// Hostinger Node runtime; no Lovable private build registry or Cloudflare preset.
+// Server-only form credentials must be runtime environment variables, never VITE_*.
 export default defineConfig({
-  tanstackStart: {
-    // Redirect TanStack Start's bundled server entry to src/server.ts (our SSR error wrapper).
-    // nitro/vite builds from this
-    server: { entry: "server" },
-  },
-  // Keep dependency resolution package-relative: different HTML parsers use different
-  // entities versions and export paths. A global entities alias breaks Nitro bundling.
+  plugins: [
+    tsconfigPaths(),
+    tailwindcss(),
+    tanstackStart({ server: { entry: "server" } }),
+    nitro({ preset: "node_server" }),
+    viteReact(),
+  ],
+  resolve: { dedupe: ["react","react-dom","@tanstack/react-router"] },
 });

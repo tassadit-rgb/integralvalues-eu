@@ -33,7 +33,7 @@ export const Route = createFileRoute("/wheel")({
       },
     ],
   }),
-  component: WheelPage,
+  component: LegacyWheelGate,
 });
 
 type AreaKey =
@@ -69,6 +69,23 @@ function emptyScores(): Record<AreaKey, number> {
     (acc, a) => ({ ...acc, [a.key]: 5 }),
     {} as Record<AreaKey, number>,
   );
+}
+
+function LegacyWheelGate() {
+  const enabled = import.meta.env.VITE_IV_LEGACY_WHEEL_ENABLED === "true" &&
+    Boolean(import.meta.env.VITE_SUPABASE_URL && import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY);
+  if (enabled) return <WheelPage />;
+  // No health-related answers or saved assessment records are collected here.
+  return <div className="min-h-screen bg-background text-foreground">
+    <div className="mx-auto max-w-3xl px-5 py-12">
+      <Link to="/" className="text-xs text-muted-foreground">← Home</Link>
+      <p className="mt-8 text-xs uppercase tracking-[0.25em] text-muted-foreground">Self check-in</p>
+      <h1 className="mt-2 text-3xl font-semibold">Wheel of Life</h1>
+      <Card className="mt-8 border-border bg-card p-6 text-muted-foreground">
+        Saved assessments are temporarily unavailable during our platform transition. Please do not send health information through general contact forms.
+      </Card>
+    </div>
+  </div>;
 }
 
 function WheelPage() {

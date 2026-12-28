@@ -18,17 +18,15 @@ export type ApplicationStatus = {
 export const lookupApplicationStatus = createServerFn({ method: "POST" })
   .inputValidator((input: unknown) => lookupSchema.parse(input))
   .handler(async ({ data }): Promise<ApplicationStatus | null> => {
-    const { supabaseAdmin } = await import(
-      "@/integrations/supabase/client.server"
-    );
-
-    const { data: row, error } = await supabaseAdmin
-      .from("affiliate_applications")
-      .select("reference_code, full_name, status, status_note, created_at, updated_at")
-      .eq("reference_code", data.reference_code.toUpperCase())
-      .ilike("email", data.email)
-      .maybeSingle();
-
-    if (error) throw new Error("Lookup failed");
-    return row ?? null;
+    const { guardFormsRequest } = await import("./forms-request.server");
+    const { rows, rateLimit } = await import("./forms-db.server");
+    const { normalizeEmail, BRAND } = await import("./forms-policy.server");
+    guardFormsRequest();
+    const email = normalizeEmail(data.email);
+    await rateLimit("status-global", "*", 240, 60*60*1000);
+    await rateLimit("status-email", email, 20, 60*60*1000);
+    const [row] = await rows<Omit<ApplicationStatus,"created_at"|"updated_at"> & {created_at:Date;updated_at:Date}>(
+      "SELECT reference_code,full_name,status,status_note,created_at,updated_at FROM iv_affiliate_applications WHERE reference_code=? AND email=? AND brand=? LIMIT 1",
+      [data.reference_code.toUpperCase(),email,BRAND]);
+    return row ? {...row,created_at:row.created_at.toISOString(),updated_at:row.updated_at.toISOString()} : null;
   });

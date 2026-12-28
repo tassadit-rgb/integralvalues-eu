@@ -103,11 +103,13 @@ function StatusPage() {
     setErrors({});
     setBusy(true);
     setNotFound(false);
+    setResult(null);
     try {
       const row = await lookup({ data: parsed.data });
       setResult(row);
       setNotFound(!row);
     } catch {
+      setResult(null);
       setErrors({ reference_code: "We could not check your status. Please try again." });
     } finally {
       setBusy(false);
@@ -128,6 +130,7 @@ function StatusPage() {
 
       <Section eyebrow="Lookup" title="Check your application status">
         <form
+          method="post"
           onSubmit={onSubmit}
           noValidate
           className="grid max-w-2xl gap-6 sm:grid-cols-2"

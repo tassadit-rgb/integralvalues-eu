@@ -1,5 +1,4 @@
 import { createServerFn } from "@tanstack/react-start";
-import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { z } from "zod";
 
 export const APPLICATION_STAGES = [
@@ -28,6 +27,9 @@ export type AdminApplication = {
   status_note: string | null;
   created_at: string;
   updated_at: string;
+  screening_outcome: string;
+  screening: Record<string,string>;
+  referees: Array<{name:string;email:string;relationship:string}>;
 };
 
 const listSchema = z.object({
@@ -40,64 +42,88 @@ const updateSchema = z.object({
   status_note: z.string().trim().max(1000).nullable(),
 });
 
-async function assertAdmin(context: { supabase: unknown; userId: string }) {
-  const supabase = context.supabase as {
-    rpc: (
-      fn: string,
-      args: Record<string, unknown>,
-    ) => Promise<{ data: unknown; error: unknown }>;
-  };
-  const { data, error } = await supabase.rpc("has_role", {
-    _user_id: context.userId,
-    _role: "admin",
-  });
-  if (error || data !== true) throw new Error("Forbidden");
+type ApplicationDbRow = Omit<AdminApplication,"created_at"|"updated_at"|"screening"|"referees"> &
+  {created_at:Date;updated_at:Date;screening:unknown;referees:unknown};
+const appColumns = "id,reference_code,full_name,email,phone,country,profession,credentials,fields,message,referral_code,status,status_note,created_at,updated_at,screening_outcome,screening,referees";
+function serialize(row: ApplicationDbRow): AdminApplication {
+  const decode=(value:unknown):unknown=>typeof value==="string" ? JSON.parse(value) : value;
+  const screening=z.record(z.string(),z.string()).parse(decode(row.screening));
+  const referees=z.array(z.object({name:z.string(),email:z.string(),relationship:z.string()})).parse(decode(row.referees));
+  return {...row,screening,referees,created_at:row.created_at.toISOString(),updated_at:row.updated_at.toISOString()};
 }
 
-export const listApplications = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) => listSchema.parse(input))
-  .handler(async ({ data, context }): Promise<AdminApplication[]> => {
-    await assertAdmin(context);
-    const { supabaseAdmin } = await import(
-      "@/integrations/supabase/client.server"
-    );
-    let query = supabaseAdmin
-      .from("affiliate_applications")
-      .select("*")
-      .order("created_at", { ascending: false })
-      .limit(200);
-    if (data.status !== "all") query = query.eq("status", data.status);
-    const { data: rows, error } = await query;
-    if (error) throw new Error("Could not load applications");
-    return (rows ?? []) as AdminApplication[];
+export const signInFormsAdmin = createServerFn({method:"POST"})
+  .inputValidator((input:unknown) => z.object({
+    email:z.string().trim().email().max(255),password:z.string().min(1).max(256)
+  }).parse(input))
+  .handler(async ({data}) => {
+    const {adminSignIn} = await import("./admin-auth.server");
+    await adminSignIn(data.email,data.password);
+    return {ok:true as const};
   });
-
-export const updateApplication = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) => updateSchema.parse(input))
-  .handler(async ({ data, context }): Promise<AdminApplication> => {
-    await assertAdmin(context);
-    const { supabaseAdmin } = await import(
-      "@/integrations/supabase/client.server"
-    );
-    const { data: row, error } = await supabaseAdmin
-      .from("affiliate_applications")
-      .update({ status: data.status, status_note: data.status_note })
-      .eq("id", data.id)
-      .select("*")
-      .single();
-    if (error) throw new Error("Could not update the application");
-    return row as AdminApplication;
+export const signOutFormsAdmin = createServerFn({method:"POST"})
+  .handler(async () => {
+    const {adminSignOut} = await import("./admin-auth.server");
+    await adminSignOut();
+    return {ok:true as const};
   });
+export const isCurrentUserAdmin = createServerFn({method:"POST"}).handler(async () => {
+  const {isAdmin} = await import("./admin-auth.server");
+  return isAdmin();
+});
 
-export const isCurrentUserAdmin = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
-  .handler(async ({ context }): Promise<boolean> => {
-    try {
-      await assertAdmin(context);
-      return true;
-    } catch {
-      return false;
-    }
+export const listApplications = createServerFn({method:"POST"})
+  .inputValidator((input:unknown) => listSchema.parse(input))
+  .handler(async ({data}):Promise<AdminApplication[]> => {
+    const {requireAdmin}=await import("./admin-auth.server");
+    const {rows}=await import("./forms-db.server");
+    await requireAdmin();
+    const {BRAND}=await import("./forms-policy.server");
+    const result = await rows<ApplicationDbRow>("SELECT " + appColumns + " FROM iv_affiliate_applications WHERE brand=?" +
+      (data.status==="all" ? "" : " AND status=?") + " ORDER BY created_at DESC LIMIT 200",
+      data.status==="all" ? [BRAND] : [BRAND,data.status]);
+    return result.map(serialize);
+  });
+export const updateApplication = createServerFn({method:"POST"})
+  .inputValidator((input:unknown) => updateSchema.parse(input))
+  .handler(async ({data}):Promise<AdminApplication> => {
+    const {requireAdmin}=await import("./admin-auth.server");
+    const {rows,write,transaction}=await import("./forms-db.server");
+    await requireAdmin();
+    const {BRAND}=await import("./forms-policy.server");
+    return transaction(async (connection) => {
+      await write("UPDATE iv_affiliate_applications SET status=?,status_note=?,updated_at=UTC_TIMESTAMP(3) WHERE id=? AND brand=?",
+        [data.status,data.status_note,data.id,BRAND],connection);
+      const [row]=await rows<ApplicationDbRow>("SELECT "+appColumns+" FROM iv_affiliate_applications WHERE id=? AND brand=?",[data.id,BRAND],connection);
+      if (!row) throw new Error("Application not found");
+      return serialize(row);
+    });
+  });
+export type ContactRequest = {id:string;first_name:string;last_name:string;email:string;phone:string|null;country:string|null;role:string|null;interest:string;message:string;created_at:string};
+export type NewsletterMember = {id:string;email:string;source:string;consent_version:string;consent_at:string;status:"subscribed"|"unsubscribed"};
+export const listContactRequests = createServerFn({method:"POST"}).handler(async ():Promise<ContactRequest[]> => {
+  const {requireAdmin}=await import("./admin-auth.server");
+  const {rows}=await import("./forms-db.server");
+  await requireAdmin();
+    const {BRAND}=await import("./forms-policy.server");
+  const result=await rows<Omit<ContactRequest,"created_at">&{created_at:Date}>("SELECT id,first_name,last_name,email,phone,country,role,interest,message,created_at FROM iv_contact_requests WHERE brand=? ORDER BY created_at DESC LIMIT 200",[BRAND]);
+  return result.map((r)=>({...r,created_at:r.created_at.toISOString()}));
+});
+export const listNewsletterMembers = createServerFn({method:"POST"}).handler(async ():Promise<NewsletterMember[]> => {
+  const {requireAdmin}=await import("./admin-auth.server");
+  const {rows}=await import("./forms-db.server");
+  await requireAdmin();
+    const {BRAND}=await import("./forms-policy.server");
+  const result=await rows<Omit<NewsletterMember,"consent_at">&{consent_at:Date}>("SELECT id,email,source,consent_version,consent_at,status FROM iv_newsletter_subscribers WHERE brand=? ORDER BY consent_at DESC LIMIT 200",[BRAND]);
+  return result.map((r)=>({...r,consent_at:r.consent_at.toISOString()}));
+});
+export const unsubscribeNewsletterMember = createServerFn({method:"POST"})
+  .inputValidator((input:unknown) => z.object({id:z.string().uuid()}).parse(input))
+  .handler(async ({data}) => {
+    const {requireAdmin}=await import("./admin-auth.server");
+    const {write}=await import("./forms-db.server");
+    await requireAdmin();
+    const {BRAND}=await import("./forms-policy.server");
+    await write("UPDATE iv_newsletter_subscribers SET status='unsubscribed',unsubscribed_at=UTC_TIMESTAMP(3) WHERE id=? AND brand=? AND status='subscribed'",[data.id,BRAND]);
+    return {ok:true as const};
   });

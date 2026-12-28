@@ -49,6 +49,7 @@ function ContactPage() {
     e.preventDefault();
     const form = e.currentTarget;
     const fd = new FormData(form);
+    if(fd.get("notice") !== "on") { toast.error("Please acknowledge the privacy notice."); return; }
     setSending(true);
     try {
       await send({
@@ -61,9 +62,10 @@ function ContactPage() {
           role: String(fd.get("role") ?? ""),
           interest,
           message: String(fd.get("message") ?? ""),
+          notice: true,
         },
       });
-      toast.success("Thank you — we will come back to you within two working days.");
+      toast.success("Thank you — your inquiry has been recorded.");
       form.reset();
       setInterest(INTERESTS[0]);
     } catch {
@@ -89,7 +91,7 @@ function ContactPage() {
 
       <Section>
         <div className="grid gap-14 lg:grid-cols-[1.3fr_1fr]">
-          <form onSubmit={submit} className="space-y-6">
+          <form method="post" onSubmit={submit} className="space-y-6">
             <div className="grid gap-6 sm:grid-cols-2">
               <div className="space-y-2">
                 <Label htmlFor="first">First name</Label>
@@ -139,9 +141,14 @@ function ContactPage() {
 
             <div className="space-y-2">
               <Label htmlFor="message">Your inquiry</Label>
-              <Textarea id="message" name="message" rows={6} required />
+              <Textarea id="message" name="message" rows={6} required maxLength={4000} />
+              <p className="text-xs text-muted-foreground">General inquiries only. Please do not include medical or clinical details.</p>
             </div>
 
+            <label className="flex items-start gap-2 text-xs text-muted-foreground">
+              <input type="checkbox" name="notice" required />
+              <span>I have read the <Link to="/privacy" className="underline">privacy notice</Link> and will not include clinical information.</span>
+            </label>
             <Button
               type="submit"
               size="lg"

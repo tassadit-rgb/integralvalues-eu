@@ -27,6 +27,7 @@ import {
 export const Route = createFileRoute("/apply")({
   head: () => ({
     meta: [
+      { name: "referrer", content: "no-referrer" },
       { title: "Apply — Integral Values Associate Network" },
       {
         name: "description",
@@ -275,6 +276,8 @@ function ApplyPage() {
         }
         setEmail(res.email);
         setToken(urlToken);
+        url.searchParams.delete("token");
+        window.history.replaceState(window.history.state, "", url);
         setStep(2);
         toast.success("Secure link verified — you can answer the questions now.");
       })
@@ -295,7 +298,7 @@ function ApplyPage() {
     if (!parsed.success || !startConsent) return;
     setBusy(true);
     try {
-      const res = await start({ data: { email: parsed.data } });
+      const res = await start({ data: { email: parsed.data, consent: true } });
       setToken(res.token);
       setStep(1);
     } catch {
@@ -349,7 +352,8 @@ function ApplyPage() {
           phone: parsedDetails.data.phone || null,
           message: parsedDetails.data.message || null,
           referral_code: referral,
-          screening: screening.answers as Record<string, unknown>,
+          screening: screening.answers,
+          consent: { processing: true, referees: true, accuracy: true },
           screening_outcome: screening.outcome,
           referees: referees.map((r) => ({
             name: r.name.trim(),
@@ -388,7 +392,7 @@ function ApplyPage() {
         {step < 4 && <Steps current={Math.min(step, 3)} />}
 
         {step === 0 && (
-          <form onSubmit={onStart} noValidate className="max-w-xl space-y-6">
+          <form method="post" onSubmit={onStart} noValidate className="max-w-xl space-y-6">
             <p className="text-sm leading-relaxed text-muted-foreground">
               Start with a valid email address we can use to contact you if your
               application moves forward. We create a private application link
@@ -501,7 +505,7 @@ function ApplyPage() {
         )}
 
         {step === 3 && (
-          <form onSubmit={onSubmitAll} noValidate className="space-y-10">
+          <form method="post" onSubmit={onSubmitAll} noValidate className="space-y-10">
             <div className="space-y-6">
               <p className="text-sm text-muted-foreground">
                 Applying as <span className="text-primary">{email}</span>

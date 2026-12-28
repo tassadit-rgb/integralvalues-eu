@@ -1,9 +1,11 @@
 import { useState } from "react";
 import { Link } from "@tanstack/react-router";
 
-import { supabase } from "@/integrations/supabase/client";
+import { useServerFn } from "@tanstack/react-start";
+import { subscribeNewsletter } from "@/lib/newsletter.functions";
 
 export function NewsletterSignup() {
+  const subscribe = useServerFn(subscribeNewsletter);
   const [email, setEmail] = useState("");
   const [consent, setConsent] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -25,29 +27,17 @@ export function NewsletterSignup() {
     setMessage(null);
     setIsError(false);
 
-    const { error } = await (supabase as any).from("newsletter_subscribers").insert({
-      email: normalizedEmail,
-      source: "website_footer",
-      consent_version: "2026-09-14",
-      status: "subscribed",
-    });
-
-    if (error) {
-      if (error.code === "23505") {
-        setIsError(false);
-        setMessage("You are already subscribed.");
-      } else {
-        console.error("[newsletter] subscription failed", error);
-        setIsError(true);
-        setMessage("Subscription could not be completed. Please try again.");
-      }
-    } else {
+    try {
+      await subscribe({ data: { email: normalizedEmail, consent: true } });
       setEmail("");
       setConsent(false);
-      setMessage("Thank you. You are now subscribed.");
+      setMessage("Thank you. Your request has been processed. If you previously unsubscribed, contact us to renew your consent.");
+    } catch {
+      setIsError(true);
+      setMessage("Subscription could not be completed. Please try again.");
+    } finally {
+      setBusy(false);
     }
-
-    setBusy(false);
   }
 
   return (
@@ -59,7 +49,7 @@ export function NewsletterSignup() {
         Reflections, practical tools and news from Integral Values.
       </p>
 
-      <form onSubmit={submit} className="mt-4 space-y-3">
+      <form method="post" onSubmit={submit} className="mt-4 space-y-3">
         <div className="flex overflow-hidden rounded-full border border-background/25 bg-background/5 focus-within:border-background/45">
           <label htmlFor="newsletter-email" className="sr-only">
             Email address
