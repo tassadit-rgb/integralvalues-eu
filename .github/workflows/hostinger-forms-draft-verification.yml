@@ -16,7 +16,7 @@ concurrency:
 jobs:
   verify:
     if: github.ref == 'refs/heads/hostinger-admin-diagnostic-20261228'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 12
     services:
       mysql:
