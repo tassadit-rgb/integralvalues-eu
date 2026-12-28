@@ -9,6 +9,7 @@ import {
   AccordionTrigger,
 } from "@/components/ui/accordion";
 import humanAffiliate from "@/assets/human-affiliate.jpg";
+import { normalizeReferralCode, referralApplyHref } from "@/lib/referral-code";
 
 export const Route = createFileRoute("/affiliate")({
   head: () => ({
@@ -61,6 +62,8 @@ function AffiliatePage() {
   // `/affiliate/status` is a filesystem-nested child; render it instead of
   // the public landing page, otherwise only the child's head is applied.
   const showingStatus = useRouterState({select: state => state.matches.some(match => match.routeId === "/affiliate/status")});
+  const referral = useRouterState({select: state => normalizeReferralCode((state.location.search as {ref?:unknown}).ref)});
+  const applyHref = referralApplyHref(referral);
   if (showingStatus) return <Outlet />;
   return (
     <SiteLayout focused>
@@ -72,7 +75,7 @@ function AffiliatePage() {
               <h1 className="iv-display mt-3">Practise independently.<br/>Grow together.</h1>
               <p className="mt-4 max-w-xl text-base leading-relaxed text-white/85">A network of psychologists, coaches, supervisors and intercultural specialists. Shared standards. Full clinical sovereignty.</p>
               <div className="mt-7 flex flex-wrap items-center gap-4">
-                <Link to="/apply" className="iv-action iv-action-light">Start my application <ArrowRight size={18}/></Link>
+                <a href={applyHref} className="iv-action iv-action-light">Start my application <ArrowRight size={18}/></a>
                 <Link to="/affiliate/status" className="iv-text-link-light">Track your application status</Link>
               </div>
               <p className="mt-5 text-sm text-white/70">Four steps · Six screening questions · Three professional referees</p>
@@ -118,7 +121,7 @@ function AffiliatePage() {
             <ol className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
               {["Create a private link","Open your link","Answer six questions","Profile & three referees"].map((item,i)=><li className="flex min-w-0 items-center gap-3 text-sm font-medium" key={item}><span className="iv-step-number">{i+1}</span>{item}</li>)}
             </ol>
-            <div className="mt-6 flex flex-wrap items-center gap-4"><Link to="/apply" className="iv-action">Start my application <ArrowRight size={17}/></Link><Link to="/affiliate/status" className="iv-text-link">Track your application status</Link></div>
+            <div className="mt-6 flex flex-wrap items-center gap-4"><a href={applyHref} className="iv-action">Start my application <ArrowRight size={17}/></a><Link to="/affiliate/status" className="iv-text-link">Track your application status</Link></div>
           </div>
         </section>
 

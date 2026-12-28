@@ -1,5 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
+import { normalizeReferralCode } from "./referral-code";
 
 const emailSchema = z.object({
   email: z.string().trim().email().max(255),
@@ -87,9 +88,13 @@ export const submitApplication = createServerFn({ method: "POST" })
       if (!session || expired(session.created_at.toISOString())) throw new Error("This application link has expired. Please start again.");
       if (!session.confirmed_at) throw new Error("Please open your secure application link first");
       if (session.submitted_at) throw new Error("This application has already been submitted");
+      // A caller-supplied code must refer to a registered referrer in this brand.
+      // An unknown or malformed code is ignored, without refusing the application.
+      const candidate = normalizeReferralCode(data.referral_code);
+      const [registered] = candidate ? await rows<{code:string}>("SELECT code FROM iv_affiliate_referrers WHERE code=? AND brand=? LIMIT 1",[candidate,BRAND],connection) : [];
       const reference_code = referenceCode();
       await write("INSERT INTO iv_affiliate_applications (id,brand,person_id,session_id,reference_code,email,full_name,phone,country,profession,credentials,fields,message,referral_code,screening,screening_outcome,referees,consent_version,consent_at,created_at,updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3),UTC_TIMESTAMP(3))",
-        [randomUUID(),BRAND,session.person_id,session.id,reference_code,session.email,data.full_name,data.phone||null,data.country,data.profession,data.credentials,data.fields,data.message||null,data.referral_code||null,JSON.stringify(data.screening),outcome,JSON.stringify(data.referees),CONSENT_VERSION], connection);
+        [randomUUID(),BRAND,session.person_id,session.id,reference_code,session.email,data.full_name,data.phone||null,data.country,data.profession,data.credentials,data.fields,data.message||null,registered?.code||null,JSON.stringify(data.screening),outcome,JSON.stringify(data.referees),CONSENT_VERSION], connection);
       await write("UPDATE iv_affiliate_apply_sessions SET submitted_at=UTC_TIMESTAMP(3) WHERE id=? AND brand=?", [session.id,BRAND], connection);
       // The transaction prevents the same link producing multiple applications.
       return { reference_code };

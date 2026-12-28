@@ -31,7 +31,7 @@ export function ReferralCapture() {
   const link = useMemo(
     () =>
       code && typeof window !== "undefined"
-        ? `${window.location.origin}/affiliate?ref=${code}`
+        ? `${window.location.origin}/affiliate?ref=${encodeURIComponent(code)}`
         : null,
     [code],
   );
@@ -66,9 +66,9 @@ export function ReferralCapture() {
         <p className="mt-4 break-all text-sm text-muted-foreground">{link}</p>
         <Button
           className="mt-6"
-          onClick={() => {
-            navigator.clipboard?.writeText(link);
-            toast.success("Referral link copied.");
+          onClick={async () => {
+            try { await navigator.clipboard.writeText(link); toast.success("Referral link copied."); }
+            catch { toast.error("Copy the referral link manually."); }
           }}
         >
           Copy referral link

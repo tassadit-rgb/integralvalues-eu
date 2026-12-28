@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { useServerFn } from "@tanstack/react-start";
 import { SiteLayout } from "@/components/site/site-layout";
 import { ArrowLeft, ArrowRight, ShieldCheck, CheckCircle2 } from "lucide-react";
+import { normalizeReferralCode } from "@/lib/referral-code";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
@@ -43,8 +44,6 @@ export const Route = createFileRoute("/apply")({
   }),
   component: ApplyPage,
 });
-
-const REF_STORAGE_KEY = "iv_referral_code";
 
 const detailsSchema = z.object({
   full_name: z.string().trim().min(2, "Please enter your full name").max(100),
@@ -232,20 +231,16 @@ function ApplyPage() {
   const confirmLink = useMemo(
     () =>
       token && typeof window !== "undefined"
-        ? `${window.location.origin}/apply?token=${token}`
+        ? `${window.location.origin}/apply?${new URLSearchParams({token,...(referral?{ref:referral}:{})})}`
         : null,
-    [token],
+    [token,referral],
   );
 
   useEffect(() => {
     const url = new URL(window.location.href);
-    const fromUrl = url.searchParams.get("ref");
-    if (fromUrl) {
-      window.localStorage.setItem(REF_STORAGE_KEY, fromUrl);
-      setReferral(fromUrl);
-    } else {
-      setReferral(window.localStorage.getItem(REF_STORAGE_KEY));
-    }
+    // Referral belongs to this explicit URL, not a stale browser-wide value.
+    // The private bearer link carries it forward if opened on another browser.
+    setReferral(normalizeReferralCode(url.searchParams.get("ref")));
 
     const urlToken = url.searchParams.get("token");
     if (!urlToken) return;
@@ -507,7 +502,7 @@ function ApplyPage() {
                 {referral && (
                   <>
                     {" "}
-                    · referred by code{" "}
+                    · referral code provided{" "}
                     <span className="text-primary">{referral}</span>
                   </>
                 )}

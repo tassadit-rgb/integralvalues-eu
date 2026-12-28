@@ -132,6 +132,7 @@ export function SiteFooter() {
               { to: "/for-you", label: "Resources" },
               { to: "/books", label: "Editions & Books™" },
               { to: "/circle", label: "Integral Circle™" },
+              { to: "/affiliate", label: "Associate Network" },
               { to: "/contact", label: "Contact" },
             ].map((l) => (
               <li key={l.to}>

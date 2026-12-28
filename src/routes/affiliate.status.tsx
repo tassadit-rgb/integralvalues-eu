@@ -251,7 +251,7 @@ function StatusPage() {
                               : "text-muted-foreground"
                           }`}
                         >
-                          {done ? "Completed" : active ? "In progress" : "Upcoming"}
+                          {done || (active && stage.key==="accepted") ? "Completed" : active ? "In progress" : "Upcoming"}
                         </span>
                         <h4 className="font-serif text-xl text-ink">
                           {stage.title}
