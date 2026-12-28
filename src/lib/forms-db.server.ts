@@ -16,9 +16,14 @@ export function db() {
   }
   // Prefer Hostinger's same-server MySQL. Any non-loopback DB must use verified TLS.
   const local = ["127.0.0.1", "localhost", "::1"].includes(host);
+  const ca = process.env.IV_FORMS_DB_CA;
+  // A local server can require caching_sha2_password's encrypted transport.
+  // With a locally pinned CA, verify the certificate chain; for remote
+  // endpoints also require hostname verification. Never retrieve a public key
+  // over unauthenticated transport or disable certificate-chain checking.
   pool = createPool({
     host, user, password, database, port,
-    ...(local ? {} : { ssl: { rejectUnauthorized: true, ...(process.env.IV_FORMS_DB_CA ? {ca: process.env.IV_FORMS_DB_CA} : {}) } }),
+    ...((!local || ca) ? { ssl: { rejectUnauthorized: true, verifyIdentity: !local, ...(ca ? {ca} : {}) } } : {}),
     charset: "utf8mb4", timezone: "Z", connectionLimit: 3,
     waitForConnections: true, queueLimit: 20, connectTimeout: 5000,
     multipleStatements: false,

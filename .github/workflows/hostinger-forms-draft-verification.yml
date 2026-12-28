@@ -48,7 +48,16 @@ jobs:
         run: npm run test:forms
       - name: Build for Hostinger Node
         run: npm run build
-      - name: Verify production SSR routes and OM endpoint against isolated MySQL
+      - name: Trust only the isolated MySQL fixture's generated CA
+        shell: bash
+        run: |
+          docker cp "${{ job.services.mysql.id }}:/var/lib/mysql/ca.pem" /tmp/iv-ci-mysql-ca.pem
+          {
+            echo "IV_FORMS_DB_CA<<IV_DB_CA_EOF"
+            cat /tmp/iv-ci-mysql-ca.pem
+            echo "IV_DB_CA_EOF"
+          } >> "$GITHUB_ENV"
+      - name: Verify production SSR routes and OM endpoints against isolated MySQL
         env:
           IV_FORMS_DB_HOST: '127.0.0.1'
           IV_FORMS_DB_PORT: ${{ job.services.mysql.ports[3306] }}

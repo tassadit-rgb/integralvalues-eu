@@ -13,6 +13,7 @@ const dbConfig={
   password:process.env.IV_FORMS_DB_PASSWORD,
   database:process.env.IV_FORMS_DB_NAME,
   multipleStatements:true,
+  ssl:{ca:process.env.IV_FORMS_DB_CA,rejectUnauthorized:true,verifyIdentity:false},
 };
 assert.ok(dbConfig.user==="iv_test" && dbConfig.database==="iv_test", "Refuse to run smoke tests on a real database");
 const setup=await mysql.createConnection(dbConfig);
@@ -56,6 +57,11 @@ async function post(base, body, requestOrigin=origin) {
   const result=await res.json();
   return {res,result};
 }
+async function postDemo(base, body, requestOrigin=origin) {
+  const res=await fetch(base+"/api/crm/om/demo",{method:"POST",
+    headers:{Origin:requestOrigin,"Content-Type":"application/json"},body:JSON.stringify(body)});
+  return {res,result:await res.json()};
+}
 const running=await start(3000);
 try{
   await page(running.base,"/contact","Tell us how we can help");
@@ -98,12 +104,34 @@ try{
     assert.deepEqual(events.map(x=>x.brand),["om","om"]);
     assert.deepEqual(new Set(events.map(x=>x.locale)),new Set(["fr","ar"]));
   } finally {await conn.end();}
-  console.log("OM endpoint: valid/invalid consent, CORS, durable MySQL, independent brand, opt-out preserved, all passed");
+
+  console.log("OM newsletter endpoint: valid/invalid consent, CORS, durable MySQL, independent brand, opt-out preserved, all passed");
+  const demoBody={name:"CI Fictional",email:"demo-only@example.test",organization:"Example",sector:"university",message:"Demo information only"};
+  const wrongSector=await postDemo(running.base,{...demoBody,sector:"wrong"});
+  assert.equal(wrongSector.res.status,400);
+  const wrongDemoOrigin=await postDemo(running.base,demoBody,"https://other.example.test");
+  assert.equal(wrongDemoOrigin.res.status,403);
+  const demoGood=await postDemo(running.base,demoBody);
+  assert.equal(demoGood.res.status,200);
+  assert.deepEqual(demoGood.result,{ok:true});
+  const connDemo=await mysql.createConnection(dbConfig);
+  try{
+    const [persons]=await connDemo.execute("SELECT id FROM iv_crm_people WHERE email=?",[demoBody.email]);
+    assert.equal(persons.length,1);
+    const [requests]=await connDemo.execute("SELECT brand,sector,source FROM iv_om_demo_requests WHERE person_id=?",[persons[0].id]);
+    assert.deepEqual(requests.map(x=>({brand:x.brand,sector:x.sector,source:x.source})),[{brand:"om",sector:"university",source:"om-demo"}]);
+    const [members]=await connDemo.execute("SELECT id FROM iv_newsletter_subscribers WHERE person_id=?",[persons[0].id]);
+    assert.equal(members.length,0);
+  } finally {await connDemo.end();}
+  console.log("OM demo: strict validation, CORS, durable CRM inquiry, zero newsletter subscriptions");
   const notConfigured=await start(3001,{IV_FORMS_DB_NAME:""});
   try {
     const failed=await post(notConfigured.base,{email:"no-db@example.test",locale:"en",consent:true});
     assert.equal(failed.res.status,503);
     assert.deepEqual(failed.result,{ok:false});
+    const demoFailed=await postDemo(notConfigured.base,{name:"CI test",email:"demo-fail@example.test",organization:"Example",sector:"individual"});
+    assert.equal(demoFailed.res.status,503);
+    assert.deepEqual(demoFailed.result,{ok:false});
     console.log("No DB -> 503, no false success");
   } finally {notConfigured.child.kill();console.log(notConfigured.log().slice(-3000));}
 } finally {running.child.kill();console.log(running.log().slice(-5000));}

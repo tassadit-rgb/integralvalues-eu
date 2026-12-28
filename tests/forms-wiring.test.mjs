@@ -54,11 +54,23 @@ test("OM newsletter is brand-fixed, write-only, rate-limited with durable consen
   assert.match(c,/OM_BRAND = "om"/);
   assert.match(c,/consent: z\.literal\(true\)/);
   assert.match(c,/locale: z\.enum\(\["en","fr","ar"\]\)/);
-  assert.match(c,/allowedOmOrigin\(origin,process\.env\.IV_OM_CRM_ORIGIN\)/);
+  assert.match(read("src/lib/om-crm-http.server.ts"),/allowedOmOrigin\(origin,process\.env\.IV_OM_CRM_ORIGIN\)/);
   assert.match(c,/OPTIONS:/);
   assert.match(c,/transaction\(async/);
   assert.match(c,/iv_newsletter_consent_requests/);
   assert.match(c,/return json\(origin,\{ok:true\},200\)/);
   assert.match(c,/return json\(origin,\{ok:false\},503\)/);
   assert.doesNotMatch(c,/Access-Control-Allow-Credentials|SELECT |supabase|sendEmail\(/);
+});
+
+test("OM demo requests are separate brand-fixed correspondence, not newsletter consent",()=>{
+  const c=read("src/routes/api/crm/om/demo.ts");
+  assert.match(c,/OM_BRAND="om"/);
+  assert.match(c,/iv_om_demo_requests/);
+  assert.match(c,/transaction\(async/);
+  assert.match(c,/personForEmail\(email,client\)/);
+  assert.match(c,/omOptions\(request\)/);
+  assert.match(c,/requestOrigin\(request\)/);
+  assert.match(c,/return json\(origin,\{ok:true\},200\)/);
+  assert.doesNotMatch(c,/iv_newsletter|sendEmail|SELECT /);
 });

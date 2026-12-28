@@ -48,6 +48,20 @@ CREATE TABLE IF NOT EXISTS iv_newsletter_consent_requests (
   requested_at DATETIME(3) NOT NULL,
   INDEX iv_newsletter_request_brand_time(brand,requested_at)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+CREATE TABLE IF NOT EXISTS iv_om_demo_requests (
+  id CHAR(36) PRIMARY KEY,
+  brand VARCHAR(32) CHARACTER SET ascii NOT NULL,
+  person_id CHAR(36) NOT NULL,
+  name VARCHAR(200) NOT NULL,
+  email VARCHAR(200) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL,
+  organization VARCHAR(200) NOT NULL,
+  sector ENUM('corporate','government','university','individual') NOT NULL,
+  message TEXT NULL,
+  notice_version VARCHAR(32) NOT NULL,
+  source VARCHAR(80) NOT NULL,
+  created_at DATETIME(3) NOT NULL,
+  INDEX iv_om_demo_brand_created(brand,created_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 CREATE TABLE IF NOT EXISTS iv_affiliate_referrers (
   id CHAR(36) PRIMARY KEY,
   brand VARCHAR(32) CHARACTER SET ascii NOT NULL,
