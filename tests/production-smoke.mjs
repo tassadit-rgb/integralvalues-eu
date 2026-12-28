@@ -21,10 +21,9 @@ await setup.query(readFileSync("sql/hostinger-forms.sql","utf8"));
 await setup.end();
 
 async function start(port, extra={}) {
-  const child=spawn(process.execPath,[".output/server/index.mjs"],{env:{...process.env,...extra,
-    PORT:String(port),HOST:host,NITRO_PORT:String(port),NITRO_HOST:host,
-    IV_OM_CRM_ORIGIN:origin,
-  },stdio:["ignore","pipe","pipe"]});
+  const env={...process.env,...extra,PORT:String(port),HOST:host,NITRO_PORT:String(port),NITRO_HOST:host,IV_OM_CRM_ORIGIN:origin};
+  for(const key of Object.keys(env)) if(env[key]===undefined) delete env[key];
+  const child=spawn(process.execPath,[".output/server/index.mjs"],{env,stdio:["ignore","pipe","pipe"]});
   let log="";
   child.stdout.on("data",chunk=>log+=chunk);
   child.stderr.on("data",chunk=>log+=chunk);
@@ -141,5 +140,22 @@ try{
     assert.deepEqual(demoFailed.result,{ok:false});
     console.log("No DB -> 503, no false success");
   } finally {notConfigured.child.kill();console.log(notConfigured.log().slice(-3000));}
+  const fallback=await start(3002,{
+    IV_FORMS_DB_HOST:undefined, IV_FORMS_DB_PORT:undefined,
+    IV_FORMS_DB_NAME:undefined, IV_FORMS_DB_USER:undefined, IV_FORMS_DB_PASSWORD:undefined,
+    DATABASE_URL:"mysql://"+encodeURIComponent(dbConfig.user)+":"+encodeURIComponent(dbConfig.password)+"@"+host+":"+dbConfig.port+"/"+encodeURIComponent(dbConfig.database),
+  });
+  try {
+    const email="dsn-fixture@example.test";
+    const accepted=await post(fallback.base,{email,locale:"en",consent:true});
+    assert.equal(accepted.res.status,200);
+    assert.deepEqual(accepted.result,{ok:true});
+    const conn=await mysql.createConnection(dbConfig);
+    try {
+      const [stored]=await conn.execute("SELECT id FROM iv_newsletter_subscribers WHERE brand='om' AND email=?",[email]);
+      assert.equal(stored.length,1);
+    } finally {await conn.end();}
+    console.log("Hostinger DATABASE_URL fallback -> durable MySQL write with verified fixture TLS");
+  } finally {fallback.child.kill();console.log(fallback.log().slice(-3000));}
   assert.deepEqual(routeFailures, [], "SSR route regressions remain");
 } finally {running.child.kill();console.log(running.log().slice(-5000));}

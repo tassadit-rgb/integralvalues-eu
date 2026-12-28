@@ -1,29 +1,14 @@
 import { createPool, type Pool, type PoolConnection, type ResultSetHeader, type RowDataPacket } from "mysql2/promise";
 import { hashToken, BRAND } from "./forms-policy.server";
 import { randomUUID } from "node:crypto";
+import { formsDbConfig } from "./forms-db-config.server";
 
 let pool: Pool | undefined;
 
 export function db() {
   if (pool) return pool;
-  const host = process.env.IV_FORMS_DB_HOST;
-  const user = process.env.IV_FORMS_DB_USER;
-  const password = process.env.IV_FORMS_DB_PASSWORD;
-  const database = process.env.IV_FORMS_DB_NAME;
-  const port = Number(process.env.IV_FORMS_DB_PORT || 3306);
-  if (!host || !user || !password || !database || !Number.isInteger(port) || port < 1 || port > 65535) {
-    throw new Error("Forms database is not configured");
-  }
-  // Prefer Hostinger's same-server MySQL. Any non-loopback DB must use verified TLS.
-  const local = ["127.0.0.1", "localhost", "::1"].includes(host);
-  const ca = process.env.IV_FORMS_DB_CA;
-  // A local server can require caching_sha2_password's encrypted transport.
-  // With a locally pinned CA, verify the certificate chain; for remote
-  // endpoints also require hostname verification. Never retrieve a public key
-  // over unauthenticated transport or disable certificate-chain checking.
   pool = createPool({
-    host, user, password, database, port,
-    ...((!local || ca) ? { ssl: { rejectUnauthorized: true, verifyIdentity: !local, ...(ca ? {ca} : {}) } } : {}),
+    ...formsDbConfig(),
     charset: "utf8mb4", timezone: "Z", connectionLimit: 3,
     waitForConnections: true, queueLimit: 20, connectTimeout: 5000,
     multipleStatements: false,
