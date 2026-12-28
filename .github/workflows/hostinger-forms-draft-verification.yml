@@ -1,21 +1,21 @@
-name: Hostinger forms draft verification (no deploy)
+name: Hostinger admin diagnostic verification (no deploy)
 
 on:
   push:
     branches:
-      - hostinger-forms-draft-20261228
+      - hostinger-admin-diagnostic-20261228
   workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: hostinger-forms-draft-verification
+  group: hostinger-admin-diagnostic-verification
   cancel-in-progress: true
 
 jobs:
   verify:
-    if: github.ref == 'refs/heads/hostinger-forms-draft-20261228'
+    if: github.ref == 'refs/heads/hostinger-admin-diagnostic-20261228'
     runs-on: ubuntu-latest
     timeout-minutes: 12
     services:
@@ -62,3 +62,20 @@ jobs:
           test -f .output/server/index.mjs
           export IV_FORMS_DB_CA="$(cat /tmp/iv-ci-mysql-ca.pem)"
           node tests/production-smoke.mjs
+      - name: Install isolated browser test dependency
+        shell: bash
+        run: |
+          npm install --prefix /tmp/iv-admin-ci --no-audit --no-fund --no-save playwright@1.56.1
+          /tmp/iv-admin-ci/node_modules/.bin/playwright install chromium --with-deps
+          openssl req -x509 -newkey rsa:2048 -keyout /tmp/iv-admin-proxy.key -out /tmp/iv-admin-proxy.crt -sha256 -days 1 -nodes -subj '/CN=localhost' 2>/dev/null
+      - name: Verify actual compiled administrator browser sign-in, session and protected operations
+        env:
+          IV_FORMS_DB_HOST: '127.0.0.1'
+          IV_FORMS_DB_PORT: ${{ job.services.mysql.ports[3306] }}
+          IV_FORMS_DB_NAME: iv_test
+          IV_FORMS_DB_USER: iv_test
+          IV_FORMS_DB_PASSWORD: ci-only-not-secret
+        shell: bash
+        run: |
+          export IV_FORMS_DB_CA="$(cat /tmp/iv-ci-mysql-ca.pem)"
+          node tests/admin-browser-smoke.mjs

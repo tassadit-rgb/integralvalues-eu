@@ -17,19 +17,31 @@ function cookieOptions() {
   return {name: secure ? "__Host-iv_forms_admin" : "iv_forms_admin_dev",
     options: {httpOnly:true, secure, sameSite:"strict" as const, path:"/", maxAge:ADMIN_TTL_SECONDS}};
 }
+// Diagnostic branch only: fixed allowlisted reason codes, no input values,
+// credentials, exception objects, SQL, tokens, cookies or request metadata.
+type SignInFailure = "guard" | "rate" | "credentials_config" | "credential_mismatch" | "session_insert" | "cookie";
+function signInFailure(reason: SignInFailure): never {
+  console.warn("[iv-admin-auth] sign_in_failed:" + reason);
+  throw new Error("Sign in failed");
+}
 export async function adminSignIn(email: string, password: string) {
-  guardFormsRequest();
-  await rateLimit("admin-login-global", "*", 10, 15*60*1000);
-  const conf = credentials();
-  const matches = validPassword(password, conf.passwordHash);
-  if (!matches || normalizeEmail(email) !== conf.email) throw new Error("Invalid sign-in credentials");
-  const old = getCookie(cookieOptions().name);
-  if (old) await write("DELETE FROM iv_admin_sessions WHERE token_hash=?", [hashToken(old)]);
+  try { guardFormsRequest(); } catch { signInFailure("guard"); }
+  try { await rateLimit("admin-login-global", "*", 10, 15*60*1000); } catch { signInFailure("rate"); }
+  let conf: ReturnType<typeof credentials>;
+  try { conf = credentials(); } catch { signInFailure("credentials_config"); }
+  let matches: boolean;
+  try { matches = validPassword(password, conf.passwordHash); } catch { signInFailure("credentials_config"); }
+  if (!matches || normalizeEmail(email) !== conf.email) signInFailure("credential_mismatch");
+  let old: string | undefined;
+  let cookie: ReturnType<typeof cookieOptions>;
+  try { cookie = cookieOptions(); old = getCookie(cookie.name); } catch { signInFailure("cookie"); }
   const value = token();
-  await write("INSERT INTO iv_admin_sessions (token_hash,expires_at,credential_version) VALUES (?,?,?)",
-    [hashToken(value),new Date(Date.now()+ADMIN_TTL_SECONDS*1000),conf.version]);
-  const {name,options} = cookieOptions();
-  setCookie(name,value,options);
+  try {
+    if (old) await write("DELETE FROM iv_admin_sessions WHERE token_hash=?", [hashToken(old)]);
+    await write("INSERT INTO iv_admin_sessions (token_hash,expires_at,credential_version) VALUES (?,?,?)",
+      [hashToken(value),new Date(Date.now()+ADMIN_TTL_SECONDS*1000),conf.version]);
+  } catch { signInFailure("session_insert"); }
+  try { setCookie(cookie.name,value,cookie.options); } catch { signInFailure("cookie"); }
 }
 export async function isAdmin() {
   guardFormsRequest();
