@@ -74,3 +74,9 @@ test("OM demo requests are separate brand-fixed correspondence, not newsletter c
   assert.match(c,/return json\(origin,\{ok:true\},200\)/);
   assert.doesNotMatch(c,/iv_newsletter|sendEmail|SELECT /);
 });
+
+test("affiliate status nested route renders its own component, not landing page",()=>{
+  const parent=read("src/routes/affiliate.tsx");
+  assert.match(parent,/match\.routeId === "\/affiliate\/status"/);
+  assert.match(parent,/if \(showingStatus\) return <Outlet \/>/);
+});

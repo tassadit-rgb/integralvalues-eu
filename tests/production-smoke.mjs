@@ -64,11 +64,18 @@ async function postDemo(base, body, requestOrigin=origin) {
 }
 const running=await start(3000);
 try{
-  await page(running.base,"/contact","Tell us how we can help");
-  await page(running.base,"/apply","Your application");
-  await page(running.base,"/affiliate/status","Check your application status");
-  await page(running.base,"/wheel","Saved assessments are temporarily unavailable");
-  console.log("SSR public routes passed");
+
+  const routeFailures=[];
+  for(const [path,expected] of [
+    ["/contact","Tell us how we can help"],
+    ["/apply","Your application"],
+    ["/affiliate/status","Check your application status"],
+    ["/wheel","Saved assessments are temporarily unavailable"],
+  ]){
+    try{await page(running.base,path,expected);}
+    catch(error){routeFailures.push(path);console.error(String(error));}
+  }
+  if(!routeFailures.length) console.log("SSR public routes passed");
 
   const preflight=new Headers({Origin:origin,"Access-Control-Request-Method":"POST","Access-Control-Request-Headers":"content-type"});
   const pre=await fetch(running.base+"/api/crm/om/newsletter",{method:"OPTIONS",headers:preflight});
@@ -134,4 +141,5 @@ try{
     assert.deepEqual(demoFailed.result,{ok:false});
     console.log("No DB -> 503, no false success");
   } finally {notConfigured.child.kill();console.log(notConfigured.log().slice(-3000));}
+  assert.deepEqual(routeFailures, [], "SSR route regressions remain");
 } finally {running.child.kill();console.log(running.log().slice(-5000));}

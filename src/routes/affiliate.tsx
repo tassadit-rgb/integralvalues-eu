@@ -1,4 +1,4 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, Outlet, useRouterState } from "@tanstack/react-router";
 import { SiteLayout, PageHero, Section, CardTile } from "@/components/site/site-layout";
 import { ReferralCapture } from "@/components/site/affiliate-form";
 import {
@@ -58,6 +58,10 @@ const FAQ = [
 ];
 
 function AffiliatePage() {
+  // `/affiliate/status` is a filesystem-nested child; render it instead of
+  // the public landing page, otherwise only the child's head is applied.
+  const showingStatus = useRouterState({select: state => state.matches.some(match => match.routeId === "/affiliate/status")});
+  if (showingStatus) return <Outlet />;
   return (
     <SiteLayout>
       <PageHero
