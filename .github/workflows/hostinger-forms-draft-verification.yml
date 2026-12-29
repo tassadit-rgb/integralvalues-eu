@@ -1,21 +1,21 @@
-name: IV colorful Wheel and PDF verification (no deploy)
+name: IV trilingual local Wheel and PDF verification (no deploy)
 
 on:
   push:
     branches:
-      - iv-wheel-color-pdf-draft-20261229
+      - iv-wheel-trilingual-draft-20261229
   workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: iv-wheel-color-pdf-verification
+  group: iv-wheel-trilingual-verification
   cancel-in-progress: true
 
 jobs:
   verify:
-    if: github.ref == 'refs/heads/iv-wheel-color-pdf-draft-20261229'
+    if: github.ref == 'refs/heads/iv-wheel-trilingual-draft-20261229'
     runs-on: ubuntu-24.04
     timeout-minutes: 12
     services:
@@ -95,17 +95,17 @@ jobs:
         run: |
           export IV_FORMS_DB_CA="$(cat /tmp/iv-ci-mysql-ca.pem)"
           node tests/admin-browser-smoke.mjs
-      - name: Parse and render the browser-downloaded vector PDF
+      - name: Parse and render all three actual browser-downloaded PDFs
         shell: bash
         run: |
           if ! command -v pdfinfo >/dev/null; then sudo apt-get update -qq && sudo apt-get install -y -qq poppler-utils; fi
-          pdf=/tmp/iv-executive-preview/10-wheel-sample.pdf
-          pdfinfo "$pdf" | grep -E '^Pages:[[:space:]]+1$'
-          pdftotext -layout "$pdf" /tmp/wheel-scores.txt
-          grep -E 'Career[[:space:]]+10/10' /tmp/wheel-scores.txt
-          grep -E 'Health[[:space:]]+1/10' /tmp/wheel-scores.txt
-          grep -F '5.1' /tmp/wheel-scores.txt
-          pdftoppm -scale-to 1200 -png -singlefile "$pdf" /tmp/iv-executive-preview/11-wheel-pdf-render
+          for lang in en fr ar; do
+            pdf="/tmp/iv-executive-preview/wheel-$lang.pdf"
+            pdfinfo "$pdf" | grep -E '^Pages:[[:space:]]+1$'
+            pdfinfo "$pdf" | grep -E '^Page size:[[:space:]]+595 x 842'
+            pdfimages -list "$pdf" | grep -E '[[:space:]]jpeg[[:space:]]'
+            pdftoppm -scale-to 1200 -png -singlefile "$pdf" "/tmp/iv-executive-preview/wheel-$lang-pdf-render"
+          done
       - name: Retain empty-form and public-page design screenshots
         if: always()
         uses: actions/upload-artifact@v4

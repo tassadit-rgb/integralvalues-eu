@@ -364,14 +364,32 @@ try{
   assert.equal(await wheelPage.getByTestId("petal-career").getAttribute("data-score"),"10");
   assert.equal(await wheelPage.getByTestId("petal-health").getAttribute("data-score"),"1");
   await wheelPage.locator("main").screenshot({path:"/tmp/iv-executive-preview/09-wheel-color-mobile.png",animations:"disabled"});
-  const downloadWait=wheelPage.waitForEvent("download");
-  await wheelPage.getByRole("button",{name:"Download PDF",exact:true}).click();
-  const download=await downloadWait;
-  assert.match(download.suggestedFilename(),/^integral-values-wheel-.*\.pdf$/);
-  const localChart=readFileSync(await download.path(),"utf8");
-  assert.ok(localChart.startsWith("%PDF-1.4\n")&&localChart.endsWith("%%EOF\n"));
-  assert.ok(localChart.includes("(Career)")&&localChart.includes("(Health)")&&localChart.includes("(10/10)")&&localChart.includes("(1/10)")&&localChart.includes("(5.1)"));
-  await download.saveAs("/tmp/iv-executive-preview/10-wheel-sample.pdf");
+  for(const [lang,title,downloadLabel,avg] of [
+    ["en","Wheel of Life","Download PDF","5.1"],
+    ["fr","Roue de la vie","Télécharger le PDF","5,1"],
+    ["ar","عجلة الحياة","تنزيل ملف PDF","5.1"],
+  ]){
+    await wheelPage.getByTestId("wheel-lang-"+lang).click();
+    await wheelPage.getByRole("heading",{name:title,exact:true}).waitFor();
+    assert.equal(await wheelPage.locator("main").getAttribute("lang"),lang);
+    assert.equal(await wheelPage.locator("main").getAttribute("dir"),lang==="ar"?"rtl":"ltr");
+    assert.equal(await wheelPage.getByTestId("wheel-average").textContent(),avg);
+    assert.equal(await wheelPage.locator("#wheel-career").inputValue(),"10");
+    assert.equal(await wheelPage.locator("#wheel-health").inputValue(),"1");
+    assert.equal(await wheelPage.getByTestId("petal-career").getAttribute("data-score"),"10");
+    assert.ok(await wheelPage.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+    await wheelPage.locator("main").screenshot({path:"/tmp/iv-executive-preview/wheel-"+lang+"-mobile.png",animations:"disabled"});
+    const downloadWait=wheelPage.waitForEvent("download");
+    await wheelPage.getByRole("button",{name:downloadLabel,exact:true}).click();
+    const download=await downloadWait;
+    assert.ok(download.suggestedFilename().startsWith("integral-values-wheel-"+lang+"-")&&download.suggestedFilename().endsWith(".pdf"));
+    const bytes=readFileSync(await download.path());
+    const body=bytes.toString("latin1");
+    assert.ok(body.startsWith("%PDF-1.4\n")&&body.endsWith("%%EOF\n"));
+    assert.ok(body.includes("/Lang ("+lang+")")&&body.includes("/DCTDecode")&&body.includes("/Count 1"));
+    await download.saveAs("/tmp/iv-executive-preview/wheel-"+lang+".pdf");
+  }
+  await wheelPage.getByTestId("wheel-lang-en").click();
   assert.equal(requests.length,0);
   assert.deepEqual(await wheelPage.evaluate(()=>({local:localStorage.length,session:sessionStorage.length})),before);
   await wheelPage.getByRole("button",{name:"Reset values",exact:true}).click();
@@ -383,7 +401,7 @@ try{
   assert.equal(await wheelPage.locator("#wheel-career").inputValue(),"5");
   assert.equal(await wheelPage.getByTestId("wheel-average").textContent(),"5.0");
   await wheelContext.close();
-  console.log("Wheel 8 domains, correct average, offline vector PDF download, zero interaction requests/storage and refresh reset verified");
+  console.log("Wheel 8 domains, correct average, offline three-language PDF downloads with retained scores, zero interaction requests/storage and refresh reset verified");
   await context.close();
   assert.ok(!serverOutput.includes(password)&&!serverOutput.includes(adminHash)&&!serverOutput.includes(adminEmail), "No input or confidential values in server logs");
   console.log("Admin browser smoke passed; no credentials or user values in server output");

@@ -46,9 +46,9 @@ test("server-side administrator auth is fail closed and scope brand",()=>{
 });
 test("Wheel is an anonymous local-only reflection, not a stored clinical record",()=>{
   const wheel=read("src/routes/wheel.tsx");
-  assert.match(wheel,/Your answers stay on this device/);
+  assert.match(read("src/lib/wheel-local.ts"),/Your answers stay on this device/);
   assert.match(wheel,/URL.createObjectURL\(blob\)/);
-  assert.match(wheel,/Reset values/);
+  assert.match(read("src/lib/wheel-local.ts"),/Reset values/);
   assert.doesNotMatch(wheel,/supabase|localStorage|sessionStorage|indexedDB|fetch\(|XMLHttpRequest|sendBeacon|createServerFn|<form|<Textarea|useEffect\(/i);
   const pdf=read("src/lib/wheel-local.ts");
   assert.match(pdf,/application\/pdf/);
