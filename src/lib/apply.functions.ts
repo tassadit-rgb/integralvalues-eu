@@ -2,6 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { normalizeReferralCode } from "./referral-code";
 import { NETWORK_INTERESTS, NETWORK_INTEREST_KEY, NETWORK_SOURCES, NETWORK_SOURCE_KEY, APPLICATION_CONSENT_VERSION } from "./network-interest";
+import { SCREENING_TRACKS, SCREENING_TRACK_KEY, SCREENING_VERSION_KEY, SCREENING_VERSIONS, validateApplicationScreening } from "./associate-screening";
 
 const emailSchema = z.object({
   email: z.string().trim().email().max(255),
@@ -31,6 +32,7 @@ const submitSchema = z.object({
   network_interest: z.enum(NETWORK_INTERESTS),
   network_source: z.enum(NETWORK_SOURCES),
   screening: z.record(z.string().max(40),z.string().max(40)).refine((value)=>Object.keys(value).length===6, "Invalid screening answers"),
+  screening_track: z.enum(SCREENING_TRACKS),
   screening_outcome: z.enum(["eligible", "conditional", "not_eligible", "unknown"]),
   consent: z.object({ processing: z.literal(true), referees: z.literal(true), accuracy: z.literal(true) }),
   referees: z.array(refereeSchema).length(3),
@@ -84,8 +86,7 @@ export const submitApplication = createServerFn({ method: "POST" })
     const { randomUUID } = await import("node:crypto");
     guardFormsRequest();
     await rateLimit("apply-submit-global", "*", 120, 60*60*1000);
-    const outcome = scoreAnswers(data.screening);
-    if (outcome !== data.screening_outcome) throw new Error("Screening mismatch; please repeat the screening.");
+    const {track,outcome}=validateApplicationScreening(data.network_interest,data.screening_track,data.screening,data.screening_outcome,scoreAnswers);
     return transaction(async (connection) => {
       const [session] = await rows<SessionRow>("SELECT id,person_id,email,submitted_at,created_at,confirmed_at FROM iv_affiliate_apply_sessions WHERE token_hash=? AND brand=? FOR UPDATE", [hashToken(data.token),BRAND], connection);
       if (!session || expired(session.created_at.toISOString())) throw new Error("This application link has expired. Please start again.");
@@ -97,7 +98,7 @@ export const submitApplication = createServerFn({ method: "POST" })
       const [registered] = candidate ? await rows<{code:string}>("SELECT code FROM iv_affiliate_referrers WHERE code=? AND brand=? LIMIT 1",[candidate,BRAND],connection) : [];
       const reference_code = referenceCode();
       await write("INSERT INTO iv_affiliate_applications (id,brand,person_id,session_id,reference_code,email,full_name,phone,country,profession,credentials,fields,message,referral_code,screening,screening_outcome,referees,consent_version,consent_at,created_at,updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,UTC_TIMESTAMP(3),UTC_TIMESTAMP(3),UTC_TIMESTAMP(3))",
-        [randomUUID(),BRAND,session.person_id,session.id,reference_code,session.email,data.full_name,data.phone||null,data.country,data.profession,data.credentials,data.fields,data.message||null,registered?.code||null,JSON.stringify({...data.screening,[NETWORK_INTEREST_KEY]:data.network_interest,[NETWORK_SOURCE_KEY]:data.network_source}),outcome,JSON.stringify(data.referees),APPLICATION_CONSENT_VERSION], connection);
+        [randomUUID(),BRAND,session.person_id,session.id,reference_code,session.email,data.full_name,data.phone||null,data.country,data.profession,data.credentials,data.fields,data.message||null,registered?.code||null,JSON.stringify({...data.screening,[NETWORK_INTEREST_KEY]:data.network_interest,[NETWORK_SOURCE_KEY]:data.network_source,[SCREENING_TRACK_KEY]:track,[SCREENING_VERSION_KEY]:SCREENING_VERSIONS[track]}),outcome,JSON.stringify(data.referees),APPLICATION_CONSENT_VERSION], connection);
       await write("UPDATE iv_affiliate_apply_sessions SET submitted_at=UTC_TIMESTAMP(3) WHERE id=? AND brand=?", [session.id,BRAND], connection);
       // The transaction prevents the same link producing multiple applications.
       return { reference_code };

@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { OM_SCREENING_QUESTIONS, scoreOmAnswers, type ScreeningTrack } from "@/lib/associate-screening";
 
 export type ScreeningAnswers = Record<string, string>;
 export type ScreeningOutcome = "eligible" | "conditional" | "not_eligible";
@@ -101,15 +102,17 @@ export function scoreScreening(answers: ScreeningAnswers): {
 }
 
 export function AffiliateScreening({
-  onComplete,
+  onComplete, track="iv",
 }: {
+  track?: ScreeningTrack;
   onComplete: (answers: ScreeningAnswers, outcome: ScreeningOutcome) => void;
 }) {
   const [answers, setAnswers] = useState<ScreeningAnswers>({});
   const [showError, setShowError] = useState(false);
   const [result, setResult] = useState<ScreeningOutcome | null>(null);
 
-  const complete = SCREENING_QUESTIONS.every((q) => answers[q.id]);
+  const questions=track==="om"?OM_SCREENING_QUESTIONS:SCREENING_QUESTIONS;
+  const complete = questions.every((q) => answers[q.id]);
 
   function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -118,7 +121,7 @@ export function AffiliateScreening({
       return;
     }
     setShowError(false);
-    setResult(scoreScreening(answers).outcome);
+    setResult(track==="om"?scoreOmAnswers(answers):scoreScreening(answers).outcome);
   }
 
   if (result === "not_eligible") {
@@ -148,14 +151,14 @@ export function AffiliateScreening({
           Screening complete
         </p>
         <h3 className="mt-2 font-serif text-2xl text-ink">
-          {result === "eligible"
-            ? "You meet the affiliation criteria."
+          {track==="om" ? "Ready for individual review." : result === "eligible"
+            ? "You meet the self-reported preselection criteria."
             : "You may apply — a few points need discussion."}
         </h3>
         <p className="mt-3 max-w-2xl text-sm leading-relaxed text-muted-foreground">
-          {result === "eligible"
-            ? "You can now complete the application form. Your screening answers are attached to your file."
-            : "Your profile qualifies for review. We will address the points you flagged during the intake interview."}
+          {track==="om" ? "Complete your professional profile and referees. Your expertise and fit will be reviewed individually; this is not acceptance or verification." : result === "eligible"
+            ? "You can now complete the application form. Your screening answers are attached to your file for review; your qualifications are not yet verified."
+            : "Your profile is ready for review. The team can discuss the points you flagged."}
         </p>
         <div className="mt-6 flex flex-wrap gap-4">
           <Button className="iv-action" onClick={() => onComplete(answers, result)}>
@@ -172,15 +175,15 @@ export function AffiliateScreening({
   return (
     <form onSubmit={submit} className="space-y-5">
       <p className="max-w-2xl text-sm leading-relaxed text-muted-foreground">
-        Six short questions, about two minutes. Choose the answer that best reflects your practice.
+        {track==="om"?"Six short questions about your expertise and contribution to OM Academy. No clinical-practice requirements apply to this education track.":"Six short questions, about two minutes. Choose the answer that best reflects your practice."}
       </p>
 
-      <p className="iv-kicker iv-kicker-dark" role="status">{Object.keys(answers).length} of {SCREENING_QUESTIONS.length} answered</p>
-      {SCREENING_QUESTIONS.map((q, i) => (
+      <p className="iv-kicker iv-kicker-dark" role="status">{Object.keys(answers).length} of {questions.length} answered</p>
+      {questions.map((q, i) => (
         <fieldset key={q.id} className="iv-subpanel p-4 sm:p-5">
           <legend className="sr-only">{q.question}</legend>
           <p className="text-xs uppercase tracking-[0.14em] text-muted-foreground">
-            Question {i + 1} of {SCREENING_QUESTIONS.length}
+            Question {i + 1} of {questions.length}
           </p>
           <p className="mt-2 text-base font-semibold">{q.question}</p>
           {q.help && (

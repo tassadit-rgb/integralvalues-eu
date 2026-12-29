@@ -320,7 +320,8 @@ function ApplicationCard({
 
       <div className="mt-6 border-t border-border pt-6 text-sm">
         <p className="text-xs uppercase tracking-[0.14em] text-muted-foreground">Screening (self-reported)</p>
-        <p>{row.screening_outcome}</p>
+        <p data-testid="screening-track">{row.screening_track==="om"?"OM Academy education / mentoring · individual review":row.screening_track==="iv"?"Integral Values professional-practice preselection":"Earlier screening record"}{row.screening_version?" ("+row.screening_version+")":""}</p>
+        <p>{row.screening_track==="om"?"Individual review required":row.screening_outcome}</p>
         <dl className="mt-2 grid gap-2 sm:grid-cols-2">{Object.entries(row.screening).map(([key,value])=><div key={key}><dt className="text-muted-foreground">{key}</dt><dd>{value}</dd></div>)}</dl>
         <p className="mt-5 text-xs uppercase tracking-[0.14em] text-muted-foreground">Referees (private)</p>
         {row.referees.map((r,i)=><p key={i} className="mt-2">{r.name} · {r.email} · {r.relationship}</p>)}

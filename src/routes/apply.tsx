@@ -6,6 +6,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { SiteLayout } from "@/components/site/site-layout";
 import { ArrowLeft, ArrowRight, ShieldCheck, CheckCircle2 } from "lucide-react";
 import { normalizeReferralCode } from "@/lib/referral-code";
+import { trackForInterest, type ScreeningTrack } from "@/lib/associate-screening";
 import { NETWORK_INTERESTS, NETWORK_LABELS, parseNetworkInterest, campaignSource, type NetworkInterest, type NetworkSource } from "@/lib/network-interest";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Button } from "@/components/ui/button";
@@ -230,6 +231,7 @@ function ApplyPage() {
   const [networkSource,setNetworkSource]=useState<NetworkSource>("direct");
   const [networkError,setNetworkError]=useState<string|undefined>();
   const [screening, setScreening] = useState<{
+    track: ScreeningTrack;
     answers: ScreeningAnswers;
     outcome: ScreeningOutcome;
   } | null>(null);
@@ -311,6 +313,18 @@ function ApplyPage() {
     }
   }
 
+  const track=trackForInterest(networkInterest);
+  function changeNetwork(interest:NetworkInterest) {
+    if(trackForInterest(interest)!==track) {
+      setScreening(null);
+      setErrors({});
+      if(step===3) {
+        setStep(2);
+        toast.info("Please answer the questions for your newly selected network.");
+      }
+    }
+    setNetworkInterest(interest);
+  }
   async function onSubmitAll(e: React.FormEvent) {
     e.preventDefault();
     const next: Record<string, string> = {};
@@ -345,7 +359,9 @@ function ApplyPage() {
       toast.error("Please correct the highlighted fields.");
       return;
     }
-    if (!token || !screening || !networkInterest) return;
+    if (!token || !screening || !networkInterest || !track || screening.track!==track) {
+      setScreening(null);setStep(2);return;
+    }
 
     setBusy(true);
     try {
@@ -359,6 +375,7 @@ function ApplyPage() {
           network_interest:networkInterest,
           network_source:networkSource,
           screening: screening.answers,
+          screening_track:screening.track,
           consent: { processing: true, referees: true, accuracy: true },
           screening_outcome: screening.outcome,
           referees: referees.map((r) => ({
@@ -397,7 +414,7 @@ function ApplyPage() {
           <div className="mb-6">
             <p className="iv-kicker iv-kicker-dark">Associate Network · {step < 4 ? `Step ${step+1} of 4` : "Complete"}</p>
             <h1 className="iv-display iv-display-small mt-2">Your application</h1>
-            <p className="mt-2 text-sm iv-subtle">One private application for Integral Values and OM Academy. Six questions, professional profile and three referees.</p>
+            <p className="mt-2 text-sm iv-subtle">One private application for Integral Values and OM Academy. Choose your network, answer its six questions, then complete your professional profile and three referees.</p>
           </div>
           {step < 4 && <Steps current={Math.min(step, 3)} />}
           <section aria-label="Application form" className="iv-panel iv-form-panel p-5 sm:p-8">
@@ -482,14 +499,16 @@ function ApplyPage() {
             <p className="text-sm text-muted-foreground">
               Applying as <span className="text-primary">{email}</span>
             </p>
-            {screening ? (
+            <NetworkChoice id="network-screening" value={networkInterest} onChange={changeNetwork}/>
+            {networkInterest==="both" && <p className="iv-next-action p-3 text-sm">Both networks use the Integral Values professional-practice preselection first. If those criteria do not apply to you, select OM Academy only for its education and mentoring questions.</p>}
+            {track && (screening ? (
               <div className="flex flex-wrap items-center justify-between gap-4 border border-border bg-card px-5 py-4">
                 <p className="text-xs uppercase tracking-[0.14em] text-muted-foreground">
                   Screening{" "}
                   <span className="text-primary">
                     {screening.outcome === "eligible"
                       ? "passed"
-                      : "passed with notes"}
+                      : track==="om"?"ready for individual review":"passed with notes"}
                   </span>
                 </p>
                 <div className="flex gap-4">
@@ -510,13 +529,13 @@ function ApplyPage() {
                 </div>
               </div>
             ) : (
-              <AffiliateScreening
+              <AffiliateScreening key={track} track={track}
                 onComplete={(answers, outcome) => {
-                  setScreening({ answers, outcome });
+                  setScreening({ answers, outcome, track });
                   setStep(3);
                 }}
               />
-            )}
+            ))}
           </div>
         )}
 
@@ -534,7 +553,8 @@ function ApplyPage() {
                 )}
               </p>
 
-              <NetworkChoice id="network-final" value={networkInterest} onChange={setNetworkInterest} error={errors.network_interest}/>
+              <NetworkChoice id="network-final" value={networkInterest} onChange={changeNetwork} error={errors.network_interest}/>
+              <p className="text-xs iv-subtle">Professional information only. Do not include patient details, clinical cases, personal health information, CVs or diplomas at this stage.</p>
               <div className="grid gap-6 sm:grid-cols-2">
                 <Field id="full_name" label="Full name" error={errors["full_name"]}>
                   <Input
@@ -567,7 +587,7 @@ function ApplyPage() {
                 >
                   <Input
                     id="profession"
-                    placeholder="Clinical psychologist, coach, supervisor…"
+                    placeholder={track==="om"?"Educator, mentor, trainer, subject expert…":"Clinical psychologist, coach, supervisor…"}
                     value={details.profession}
                     maxLength={120}
                     onChange={(e) => setDetail("profession")(e.target.value)}
@@ -578,7 +598,7 @@ function ApplyPage() {
               <Field id="fields" label="Fields of practice" error={errors["fields"]}>
                 <Input
                   id="fields"
-                  placeholder="Counselling, coaching, cross-culture, CORE"
+                  placeholder={track==="om"?"Education, leadership, research, professional expertise":"Counselling, coaching, cross-culture, CORE"}
                   value={details.fields}
                   maxLength={300}
                   onChange={(e) => setDetail("fields")(e.target.value)}
@@ -620,9 +640,7 @@ function ApplyPage() {
                   Three referees for review
                 </h3>
                 <p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted-foreground">
-                  Name three professional referees who can speak to your
-                  clinical practice, ethics and supervision history. We contact
-                  them only if your application moves to review.
+                  {track==="om"?"Name three professional referees who can speak to your relevant expertise, education, mentoring or professional practice and ethics.":"Name three professional referees who can speak to your relevant practice, ethics and supervision history."} We contact them only if your application moves to review.
                 </p>
               </div>
               {referees.map((r, i) => (
@@ -662,7 +680,7 @@ function ApplyPage() {
                   >
                     <Input
                       id={`referee_${i}_relationship`}
-                      placeholder="Supervisor, colleague, training director…"
+                      placeholder={track==="om"?"Colleague, programme lead, employer…":"Supervisor, colleague, training director…"}
                       value={r.relationship}
                       maxLength={120}
                       onChange={(e) =>

@@ -64,6 +64,14 @@ const STAGES = [
   },
 ] as const;
 
+const OM_STAGES = [
+  {key:"new",title:"Application received",body:"Your OM Academy application is registered for individual review.",next:"Keep your reference code. No action is required unless the review team requests information."},
+  {key:"in_review",title:"Under review",body:"Your professional expertise, experience and potential contribution are being reviewed.",next:"The team may request further professional information or references if needed."},
+  {key:"interview",title:"Intake interview",body:"A discussion of your expertise, education or mentoring contribution and professional standards.",next:"Follow the review team’s instructions and prepare a professional example without personal or health data."},
+  {key:"accepted",title:"Affiliation confirmed",body:"Your OM Academy application has been marked accepted following review.",next:"Wait for the team to confirm your role, onboarding steps and terms before beginning."},
+] as const;
+const OM_DECLINED={title:"Not retained for now",body:"The review team could not confirm your OM Academy application at this stage.",next:"Contact the team if you have questions about future opportunities."};
+
 const DECLINED = {
   title: "Not retained for now",
   body: "The committee could not confirm your affiliation at this stage.",
@@ -119,6 +127,8 @@ function StatusPage() {
 
   const declined = result?.status === "declined";
   const current = result ? stageIndex(result.status) : 0;
+  const stages=result?.network_interest==="om"?OM_STAGES:STAGES;
+  const declinedDetails=result?.network_interest==="om"?OM_DECLINED:DECLINED;
 
   return (
     <SiteLayout focused>
@@ -224,17 +234,17 @@ function StatusPage() {
 
             {declined ? (
               <div className="border border-border bg-card p-8">
-                <h4 className="text-base font-semibold">{DECLINED.title}</h4>
+                <h4 className="text-base font-semibold">{declinedDetails.title}</h4>
                 <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
-                  {DECLINED.body}
+                  {declinedDetails.body}
                 </p>
                 <p className="mt-3 text-sm leading-relaxed text-ink">
-                  Next step — {DECLINED.next}
+                  Next step — {declinedDetails.next}
                 </p>
               </div>
             ) : (
               <ol className="space-y-2">
-                {STAGES.map((stage, i) => {
+                {stages.map((stage, i) => {
                   const done = i < current;
                   const active = i === current;
                   return (

@@ -119,7 +119,7 @@ function AffiliatePage() {
 
         <section className="iv-executive-shell pb-9">
           <div className="iv-panel px-6 py-7 md:px-8">
-            <div className="flex flex-wrap items-baseline justify-between gap-2"><h2 className="iv-section-title">Your application</h2><p className="text-sm iv-subtle">Individual review · reply within ten working days</p></div>
+            <div className="flex flex-wrap items-baseline justify-between gap-2"><h2 className="iv-section-title">Your application</h2><p className="text-sm iv-subtle">Individual review · IV practice and OM education tracks</p></div>
             <ol className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
               {["Create a private link","Open your link","Answer six questions","Profile & three referees"].map((item,i)=><li className="flex min-w-0 items-center gap-3 text-sm font-medium" key={item}><span className="iv-step-number">{i+1}</span>{item}</li>)}
             </ol>

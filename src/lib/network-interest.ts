@@ -21,6 +21,6 @@ export function parseNetworkInterest(value:unknown):NetworkInterest|null {
   return typeof value==="string" && (NETWORK_INTERESTS as readonly string[]).includes(value) ? value as NetworkInterest : null;
 }
 export function applicationNetwork(screening:Record<string,string>) {
-  const { [NETWORK_INTEREST_KEY]:candidate, [NETWORK_SOURCE_KEY]:source, ...answers } = screening;
-  return {networkInterest:parseNetworkInterest(candidate),networkSource:parseNetworkSource(source),answers};
+  const { [NETWORK_INTEREST_KEY]:candidate, [NETWORK_SOURCE_KEY]:source, screening_track:track, screening_version:version, ...answers } = screening;
+  return {networkInterest:parseNetworkInterest(candidate),networkSource:parseNetworkSource(source),screeningTrack:track==="iv"||track==="om"?track:null,screeningVersion:typeof version==="string"?version:null,answers};
 }
