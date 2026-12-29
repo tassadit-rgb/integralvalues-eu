@@ -69,7 +69,7 @@ try{
     ["/contact","Tell us how we can help"],
     ["/apply","Your application"],
     ["/affiliate/status","Check your application status"],
-    ["/wheel","Saved assessments are temporarily unavailable"],
+    ["/wheel","Your answers stay on this device."],
   ]){
     try{await page(running.base,path,expected);}
     catch(error){routeFailures.push(path);console.error(String(error));}

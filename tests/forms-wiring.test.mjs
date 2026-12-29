@@ -44,8 +44,12 @@ test("server-side administrator auth is fail closed and scope brand",()=>{
   assert.match(funcs,/iv_newsletter_subscribers WHERE brand=\?/);
   assert.doesNotMatch(read("src/routes/admin.applications.tsx"),/supabase\.auth/);
 });
-test("legacy clinical wheel is not silently copied into shared forms database",()=>{
-  assert.match(read("src/routes/wheel.tsx"),/VITE_IV_LEGACY_WHEEL_ENABLED === "true"/);
+test("Wheel is an anonymous local-only reflection, not a stored clinical record",()=>{
+  const wheel=read("src/routes/wheel.tsx");
+  assert.match(wheel,/Your answers stay on this device/);
+  assert.match(wheel,/URL.createObjectURL\(blob\)/);
+  assert.match(wheel,/Reset values/);
+  assert.doesNotMatch(wheel,/supabase|localStorage|sessionStorage|indexedDB|fetch\(|XMLHttpRequest|sendBeacon|createServerFn|<form|<Textarea|useEffect\(/i);
   assert.doesNotMatch(read("sql/hostinger-forms.sql"),/wheel_of_life/);
 });
 

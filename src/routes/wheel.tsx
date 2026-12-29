@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import {
   PolarAngleAxis,
   PolarGrid,
@@ -8,14 +8,9 @@ import {
   RadarChart,
   ResponsiveContainer,
 } from "recharts";
-import type { Session } from "@supabase/supabase-js";
-
-import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
 
 export const Route = createFileRoute("/wheel")({
   head: () => ({
@@ -24,16 +19,16 @@ export const Route = createFileRoute("/wheel")({
       {
         name: "description",
         content:
-          "Rate eight life areas from 1 to 10 to visualize your balance, save your wheel, and track how it shifts over time.",
+          "Rate eight life areas from 1 to 10 for private, on-device self-reflection. No account or saved history.",
       },
-      { property: "og:title", content: "Wheel of Life tracker" },
+      { property: "og:title", content: "Wheel of Life — private self-reflection" },
       {
         property: "og:description",
-        content: "Visualize and track your balance across eight key life areas.",
+        content: "Visualize your balance across eight life areas, without submitting your answers.",
       },
     ],
   }),
-  component: LegacyWheelGate,
+  component: WheelPage,
 });
 
 type AreaKey =
@@ -57,13 +52,6 @@ const AREAS: { key: AreaKey; label: string; hint: string }[] = [
   { key: "physical_environment", label: "Environment", hint: "Home, space, surroundings" },
 ];
 
-type Entry = {
-  id: string;
-  entry_date: string;
-  created_at: string;
-  note: string | null;
-} & Record<AreaKey, number>;
-
 function emptyScores(): Record<AreaKey, number> {
   return AREAS.reduce(
     (acc, a) => ({ ...acc, [a.key]: 5 }),
@@ -71,187 +59,11 @@ function emptyScores(): Record<AreaKey, number> {
   );
 }
 
-function LegacyWheelGate() {
-  const enabled = import.meta.env.VITE_IV_LEGACY_WHEEL_ENABLED === "true" &&
-    Boolean(import.meta.env.VITE_SUPABASE_URL && import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY);
-  if (enabled) return <WheelPage />;
-  // No health-related answers or saved assessment records are collected here.
-  return <div className="min-h-screen bg-background text-foreground">
-    <div className="mx-auto max-w-3xl px-5 py-12">
-      <Link to="/" className="text-xs text-muted-foreground">← Home</Link>
-      <p className="mt-8 text-xs uppercase tracking-[0.25em] text-muted-foreground">Self check-in</p>
-      <h1 className="mt-2 text-3xl font-semibold">Wheel of Life</h1>
-      <Card className="mt-8 border-border bg-card p-6 text-muted-foreground">
-        Saved assessments are temporarily unavailable during our platform transition. Please do not send health information through general contact forms.
-      </Card>
-    </div>
-  </div>;
-}
-
 function WheelPage() {
-  const [session, setSession] = useState<Session | null>(null);
-  const [authChecked, setAuthChecked] = useState(false);
-
-  useEffect(() => {
-    supabase.auth.getSession().then(({ data }) => {
-      setSession(data.session);
-      setAuthChecked(true);
-    });
-    const { data: sub } = supabase.auth.onAuthStateChange((_e, s) => setSession(s));
-    return () => sub.subscription.unsubscribe();
-  }, []);
-
-  return (
-    <div className="min-h-screen bg-background text-foreground">
-      <div className="mx-auto max-w-3xl px-5 py-12">
-        <div className="mb-8 flex items-start justify-between gap-4">
-          <div>
-            <p className="text-xs uppercase tracking-[0.25em] text-muted-foreground/80">Self check-in</p>
-            <h1 className="mt-2 text-3xl font-semibold tracking-tight sm:text-4xl">
-              Wheel of Life
-            </h1>
-            <p className="mt-3 max-w-xl text-sm leading-relaxed text-muted-foreground">
-              Rate each area from 1 to 10 based on how satisfied you feel right now. The wheel
-              shows you, at a glance, where life feels full and where it could use attention.
-            </p>
-          </div>
-          <Link
-            to="/"
-            className="shrink-0 text-xs text-muted-foreground hover:text-ink"
-          >
-            ← Home
-          </Link>
-        </div>
-
-        {!authChecked ? (
-          <Card className="border-border bg-card p-6 text-muted-foreground">Loading…</Card>
-        ) : !session ? (
-          <AuthCard />
-        ) : (
-          <WheelTracker userId={session.user.id} />
-        )}
-      </div>
-    </div>
-  );
-}
-
-function AuthCard() {
-  const [mode, setMode] = useState<"signin" | "signup">("signup");
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [info, setInfo] = useState<string | null>(null);
-
-  async function submit(e: React.FormEvent) {
-    e.preventDefault();
-    setBusy(true);
-    setError(null);
-    setInfo(null);
-    try {
-      if (mode === "signup") {
-        const { error } = await supabase.auth.signUp({
-          email,
-          password,
-          options: { emailRedirectTo: `${window.location.origin}/wheel` },
-        });
-        if (error) throw error;
-        setInfo("Check your email to confirm your account, then sign in.");
-      } else {
-        const { error } = await supabase.auth.signInWithPassword({ email, password });
-        if (error) throw error;
-      }
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Something went wrong");
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  return (
-    <Card className="border-border bg-card p-6 text-ink backdrop-blur-sm">
-      <h2 className="text-lg font-semibold">
-        {mode === "signup" ? "Create your account" : "Sign in"}
-      </h2>
-      <p className="mt-1 text-sm text-muted-foreground">
-        Save your wheel and track how it shifts over time.
-      </p>
-      <form onSubmit={submit} className="mt-5 space-y-4">
-        <div className="space-y-1.5">
-          <Label htmlFor="email" className="text-muted-foreground">Email</Label>
-          <Input
-            id="email"
-            type="email"
-            required
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            className="border-border bg-card text-ink placeholder:text-muted-foreground"
-          />
-        </div>
-        <div className="space-y-1.5">
-          <Label htmlFor="password" className="text-muted-foreground">Password</Label>
-          <Input
-            id="password"
-            type="password"
-            required
-            minLength={6}
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            className="border-border bg-card text-ink placeholder:text-muted-foreground"
-          />
-        </div>
-        {error && <p className="text-xs text-destructive">{error}</p>}
-        {info && <p className="text-xs text-muted-foreground">{info}</p>}
-        <div className="flex items-center justify-between pt-2">
-          <button
-            type="button"
-            onClick={() => setMode(mode === "signup" ? "signin" : "signup")}
-            className="text-xs text-muted-foreground underline-offset-2 hover:text-ink hover:underline"
-          >
-            {mode === "signup" ? "Have an account? Sign in" : "New here? Create account"}
-          </button>
-          <Button
-            type="submit"
-            disabled={busy}
-            className="bg-primary text-primary-foreground hover:opacity-90 disabled:opacity-50"
-          >
-            {busy ? "…" : mode === "signup" ? "Sign up" : "Sign in"}
-          </Button>
-        </div>
-      </form>
-    </Card>
-  );
-}
-
-function WheelTracker({ userId }: { userId: string }) {
   const [scores, setScores] = useState<Record<AreaKey, number>>(emptyScores());
-  const [note, setNote] = useState("");
-  const [entries, setEntries] = useState<Entry[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [saving, setSaving] = useState(false);
   const [downloading, setDownloading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const chartRef = useRef<HTMLDivElement | null>(null);
-
-  async function loadEntries() {
-    setLoading(true);
-    const { data, error } = await supabase
-      .from("wheel_of_life")
-      .select(
-        "id, entry_date, created_at, note, career, finances, health, family_friends, romance, personal_growth, fun_recreation, physical_environment",
-      )
-      .order("created_at", { ascending: false })
-      .limit(10);
-    if (error) setError(error.message);
-    setEntries((data ?? []) as Entry[]);
-    setLoading(false);
-  }
-
-  useEffect(() => {
-    loadEntries();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [userId]);
-
   const averageNumber = useMemo(() => {
     const sum = AREAS.reduce((s, a) => s + scores[a.key], 0);
     return sum / AREAS.length;
@@ -273,24 +85,6 @@ function WheelTracker({ userId }: { userId: string }) {
     [scores],
   );
 
-  async function save() {
-    setSaving(true);
-    setError(null);
-    const payload = {
-      user_id: userId,
-      note: note.trim() || null,
-      ...scores,
-    };
-    const { error } = await supabase.from("wheel_of_life").insert(payload);
-    if (error) {
-      setError(error.message);
-    } else {
-      setNote("");
-      await loadEntries();
-    }
-    setSaving(false);
-  }
-
   function downloadChart() {
     const svg = chartRef.current?.querySelector("svg");
     if (!svg) {
@@ -305,6 +99,9 @@ function WheelTracker({ userId }: { userId: string }) {
       const clone = svg.cloneNode(true) as SVGSVGElement;
       clone.setAttribute("xmlns", "http://www.w3.org/2000/svg");
       clone.setAttribute("version", "1.1");
+      const description=document.createElementNS("http://www.w3.org/2000/svg","desc");
+      description.textContent=AREAS.map(a=>a.label+": "+scores[a.key]+"/10").join("; ")+"; Average: "+average+"/10. Personal reflection, not a diagnosis.";
+      clone.insertBefore(description,clone.firstChild);
 
       const style = document.createElementNS("http://www.w3.org/2000/svg", "style");
       style.textContent = `text { font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }`;
@@ -327,26 +124,36 @@ function WheelTracker({ userId }: { userId: string }) {
       link.click();
       document.body.removeChild(link);
       URL.revokeObjectURL(url);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Download failed. Please try again.");
+    } catch {
+      setError("Download failed. Please try again.");
     } finally {
       setDownloading(false);
     }
   }
 
-  async function signOut() {
-    await supabase.auth.signOut();
-  }
-
   return (
-    <div className="space-y-6">
+    <main className="min-h-screen bg-background text-foreground">
+      <div className="mx-auto max-w-3xl px-5 py-10 sm:py-12 space-y-6">
+        <div className="flex items-start justify-between gap-4">
+          <div>
+            <p className="text-xs uppercase tracking-[0.25em] text-muted-foreground">Private self check-in</p>
+            <h1 className="mt-2 text-3xl font-semibold tracking-tight sm:text-4xl">Wheel of Life</h1>
+            <p className="mt-3 max-w-xl text-sm leading-relaxed text-muted-foreground">Rate how satisfied you feel in each of the eight areas from 1 to 10. Adjust the starting values of 5; your chart and average update immediately.</p>
+          </div>
+          <Link to="/" className="shrink-0 text-xs text-muted-foreground hover:text-ink">← Home</Link>
+        </div>
+        <Card className="border-border bg-card p-5 text-sm leading-relaxed text-muted-foreground">
+          <h2 className="font-semibold text-ink">Your answers stay on this device.</h2>
+          <p className="mt-2">No account, notes, saved history or submission. Your answers live only in this page's memory; use Reset values or refresh to clear them. Closing the tab discards them. Download the chart only if you want to keep a local copy. Standard website access is separate from your answers.</p>
+          <p className="mt-2">This is an informational self-reflection tool, not a diagnosis or clinical assessment. Please do not send health information through general contact forms.</p>
+        </Card>
       <Card className="border-border bg-card p-6 text-ink backdrop-blur-sm">
         <div className="grid gap-6 sm:grid-cols-[1fr_minmax(0,260px)]">
           <div>
-            <h2 className="text-lg font-semibold">Today's wheel</h2>
+            <h2 className="text-lg font-semibold">Today’s wheel</h2>
             <p className="mt-1 text-xs text-muted-foreground">
               Average{" "}
-              <span className="font-semibold" style={{ color: averageColor }}>
+              <span data-testid="wheel-average" aria-live="polite" className="font-semibold" style={{ color: averageColor }}>
                 {average}
               </span>{" "}
               / 10
@@ -356,7 +163,7 @@ function WheelTracker({ userId }: { userId: string }) {
                 <div key={a.key}>
                   <div className="flex items-baseline justify-between gap-3">
                     <div>
-                      <Label className="text-sm text-ink">{a.label}</Label>
+                      <Label htmlFor={"wheel-"+a.key} className="text-sm text-ink">{a.label}</Label>
                       <p className="text-[11px] text-muted-foreground">{a.hint}</p>
                     </div>
                     <span className="bg-clip-border text-base font-semibold text-ink tabular-nums">
@@ -364,7 +171,9 @@ function WheelTracker({ userId }: { userId: string }) {
                     </span>
                   </div>
                   <input
+                    id={"wheel-"+a.key}
                     type="range"
+                    aria-valuetext={scores[a.key]+" out of 10"}
                     min={1}
                     max={10}
                     step={1}
@@ -400,24 +209,28 @@ function WheelTracker({ userId }: { userId: string }) {
                     stroke="none"
                     fill="rgba(117, 232, 213, 0.10)"
                     fillOpacity={1}
+                    isAnimationActive={false}
                   />
                   <Radar
                     dataKey="middleBand"
                     stroke="none"
                     fill="rgba(156, 120, 213, 0.13)"
                     fillOpacity={1}
+                    isAnimationActive={false}
                   />
                   <Radar
                     dataKey="innerBand"
                     stroke="none"
                     fill="rgba(229, 39, 154, 0.12)"
                     fillOpacity={1}
+                    isAnimationActive={false}
                   />
                   <Radar
                     dataKey="value"
                     stroke="var(--chart-1)"
                     fill="var(--chart-1)"
                     fillOpacity={0.42}
+                    isAnimationActive={false}
                   />
                 </RadarChart>
               </ResponsiveContainer>
@@ -447,91 +260,17 @@ function WheelTracker({ userId }: { userId: string }) {
               </div>
             </div>
 
-            <div className="mt-4 space-y-2">
-              <Label htmlFor="note" className="text-xs text-muted-foreground">
-                Note (optional)
-              </Label>
-              <Textarea
-                id="note"
-                rows={3}
-                value={note}
-                onChange={(e) => setNote(e.target.value)}
-                placeholder="What's showing up for you?"
-                className="border-border bg-card text-sm text-ink placeholder:text-muted-foreground"
-              />
-            </div>
           </div>
         </div>
 
         {error && <p className="mt-4 text-xs text-destructive">{error}</p>}
 
-        <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex flex-wrap items-center gap-3">
-            <button
-              onClick={signOut}
-              className="text-xs text-muted-foreground hover:text-ink"
-            >
-              Sign out
-            </button>
-            <Button
-              type="button"
-              variant="outline"
-              onClick={downloadChart}
-              disabled={downloading}
-              className="border-border bg-card text-ink hover:bg-muted"
-            >
-              {downloading ? "Preparing…" : "Download chart"}
-            </Button>
-          </div>
-          <Button
-            onClick={save}
-            disabled={saving}
-            className="bg-primary text-primary-foreground hover:opacity-90 disabled:opacity-50"
-          >
-            {saving ? "Saving…" : "Save today's wheel"}
-          </Button>
+        <div className="mt-6 flex flex-wrap items-center gap-3">
+          <Button type="button" className="bg-primary text-primary-foreground" onClick={downloadChart} disabled={downloading}>{downloading ? "Preparing…" : "Download chart"}</Button>
+          <Button type="button" variant="outline" onClick={()=>{setScores(emptyScores());setError(null);}}>Reset values</Button>
         </div>
       </Card>
-
-      <Card className="border-border bg-card p-6 text-ink backdrop-blur-sm">
-        <h2 className="text-lg font-semibold">History</h2>
-        {loading ? (
-          <p className="mt-3 text-sm text-muted-foreground">Loading…</p>
-        ) : entries.length === 0 ? (
-          <p className="mt-3 text-sm text-muted-foreground">
-            No entries yet. Save your first wheel above to start tracking.
-          </p>
-        ) : (
-          <ul className="mt-4 divide-y divide-border">
-            {entries.map((e) => {
-              const avg = (
-                AREAS.reduce((s, a) => s + (e[a.key] as number), 0) / AREAS.length
-              ).toFixed(1);
-              const date = new Date(e.created_at).toLocaleDateString(undefined, {
-                weekday: "short",
-                month: "short",
-                day: "numeric",
-              });
-              return (
-                <li key={e.id} className="flex items-start justify-between gap-4 py-3">
-                  <div className="min-w-0">
-                    <p className="text-sm font-medium">{date}</p>
-                    {e.note && (
-                      <p className="mt-0.5 truncate text-xs text-muted-foreground">{e.note}</p>
-                    )}
-                  </div>
-                  <div className="shrink-0 text-right">
-                    <span className="bg-clip-border text-lg font-semibold text-ink tabular-nums">
-                      {avg}
-                    </span>
-                    <span className="ml-1 text-xs text-muted-foreground">/ 10</span>
-                  </div>
-                </li>
-              );
-            })}
-          </ul>
-        )}
-      </Card>
-    </div>
+      </div>
+    </main>
   );
 }
