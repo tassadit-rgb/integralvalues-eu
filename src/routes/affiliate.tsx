@@ -1,3 +1,5 @@
+import { useSiteLanguage } from "@/lib/site-language";
+import { translateAffiliate } from "@/lib/affiliate-copy";
 import { createFileRoute, Link, Outlet, useRouterState } from "@tanstack/react-router";
 import { SiteLayout } from "@/components/site/site-layout";
 import { ArrowRight, HandHeart, Globe2, GraduationCap } from "lucide-react";
@@ -64,6 +66,8 @@ const FAQ = [
 ];
 
 function AffiliatePage() {
+  const { locale } = useSiteLanguage();
+  const t = (text: string) => translateAffiliate(locale, text);
   // `/affiliate/status` is a filesystem-nested child; render it instead of
   // the public landing page, otherwise only the child's head is applied.
   const showingStatus = useRouterState({select: state => state.matches.some(match => match.routeId === "/affiliate/status")});
@@ -77,70 +81,70 @@ function AffiliatePage() {
         <section className="iv-executive-hero">
           <div className="iv-executive-shell grid items-center gap-8 lg:grid-cols-[1.4fr_1fr]">
             <div>
-              <p className="iv-kicker">Integral Values · Associate Network</p>
-              <h1 className="iv-display mt-3">The Give &amp; Grow Model</h1>
-              <p className="mt-3 max-w-xl font-serif text-2xl leading-snug text-white sm:text-3xl">Invest in yourself. Grow together. Give back.</p>
-              <p className="mt-4 max-w-xl text-base leading-relaxed text-white/85">An associate network for psychologists, coaches, supervisors, intercultural specialists, educators and mentors. Professional independence, shared standards and purposeful collaboration.</p>
+              <p className="iv-kicker">{t("Integral Values · Associate Network")}</p>
+              <h1 className="iv-display mt-3">{t("The Give & Grow Model")}</h1>
+              <p className="mt-3 max-w-xl font-serif text-2xl leading-snug text-white sm:text-3xl">{t("Invest in yourself. Grow together. Give back.")}</p>
+              <p className="mt-4 max-w-xl text-base leading-relaxed text-white/85">{t("An associate network for psychologists, coaches, supervisors, intercultural specialists, educators and mentors. Professional independence, shared standards and purposeful collaboration.")}</p>
               <div className="mt-7 flex flex-wrap items-center gap-4">
-                <a href={applyHref} className="iv-action iv-action-light">Start my application <ArrowRight size={18}/></a>
-                <Link to="/affiliate/status" className="iv-text-link-light">Track your application status</Link>
+                <a href={applyHref} className="iv-action iv-action-light">{t("Start my application")} <ArrowRight size={18} aria-hidden="true" className={locale === "ar" ? "rotate-180" : undefined}/></a>
+                <Link to="/affiliate/status" className="iv-text-link-light">{t("Track your application status")}</Link>
               </div>
-              <p className="mt-5 text-sm text-white/70">One application for Integral Values, OM Academy or both · Four steps</p>
+              <p className="mt-5 text-sm text-white/70">{t("One application for Integral Values, OM Academy or both · Four steps")}</p>
             </div>
             <figure className="overflow-hidden rounded-2xl border border-white/15">
-              <img src={giveGrowHero} alt="Symbolic illustration of hands of different ages and skin tones holding a young lavender plant together in a sunlit lavender field" className="aspect-[3/2] w-full object-cover object-center" width={1536} height={1024} fetchPriority="high" data-testid="give-grow-hero-image"/>
+              <img src={giveGrowHero} alt={t("Symbolic illustration of hands of different ages and skin tones holding a young lavender plant together in a sunlit lavender field")} className="aspect-[3/2] w-full object-cover object-center" width={1536} height={1024} fetchPriority="high" data-testid="give-grow-hero-image"/>
             </figure>
           </div>
         </section>
 
         <section className="iv-executive-shell py-9">
-          <h2 className="iv-section-title">How Give &amp; Grow works</h2>
+          <h2 className="iv-section-title">{t("How Give & Grow works")}</h2>
           <div className="mt-5 grid gap-3 md:grid-cols-3">
             {[
               {Icon:GraduationCap, title:"01 · Invest in yourself", body:"Develop your skills and professional confidence through relevant learning, supervision and the certification path applicable to your network. Full terms are discussed before enrolment."},
               {Icon:Globe2, title:"02 · Grow together", body:"Keep your professional independence and clinical sovereignty where applicable. Explore collaborative opportunities through CORE, OM Academy and partners. Earnings come from actual agreed professional work; development investment does not buy assignments or guarantee revenue."},
               {Icon:HandHeart,title:"03 · Give back",body:"Share time and expertise through separately agreed pro bono activities across disciplines, supporting emerging leaders and young talents. Applying creates no pro bono commitment; the IV solidarity clause is distinct."},
-            ].map(({Icon,title,body})=><article key={title} className="iv-panel p-5"><Icon aria-hidden="true" size={23} className="iv-icon"/><h3 className="mt-3 font-semibold">{title}</h3><p className="mt-2 text-sm leading-relaxed iv-subtle">{body}</p></article>)}
+            ].map(({Icon,title,body})=><article key={title} className="iv-panel p-5"><Icon aria-hidden="true" size={23} className="iv-icon"/><h3 className="mt-3 font-semibold">{t(title)}</h3><p className="mt-2 text-sm leading-relaxed iv-subtle">{t(body)}</p></article>)}
           </div>
         </section>
 
         <section className="iv-executive-shell pb-9">
           <div className="iv-panel grid gap-6 p-6 md:grid-cols-2 md:p-8">
             <div>
-              <p className="iv-kicker iv-kicker-dark">The commitment</p>
-              <h2 className="iv-section-title mt-2">A protected contribution</h2>
-              <p className="mt-3 text-sm leading-relaxed iv-subtle">An indicative 5–10% of declared annual time for supervision, teaching, transmission and supervised solidarity sessions. It does not reduce standard remuneration; potential mission opportunities depend on fit and availability, with internal statutory recognition.</p>
+              <p className="iv-kicker iv-kicker-dark">{t("The commitment")}</p>
+              <h2 className="iv-section-title mt-2">{t("A protected contribution")}</h2>
+              <p className="mt-3 text-sm leading-relaxed iv-subtle">{t("An indicative 5–10% of declared annual time for supervision, teaching, transmission and supervised solidarity sessions. It does not reduce standard remuneration; potential mission opportunities depend on fit and availability, with internal statutory recognition.")}</p>
             </div>
-            <div className="md:border-l md:pl-8">
-              <p className="iv-kicker iv-kicker-dark">Supervision & certification</p>
-              <h2 className="iv-section-title mt-2">An individual development path</h2>
-              <p className="mt-3 text-sm leading-relaxed iv-subtle">Supervision cycle, recorded session review, written reflection and final certification review.</p>
-              <p className="mt-3 text-sm leading-relaxed iv-subtle">Financial and investment terms are discussed during individual review. You receive full terms before enrolment. Applying creates no financial commitment.</p>
+            <div className={locale === "ar" ? "md:border-r md:pr-8" : "md:border-l md:pl-8"}>
+              <p className="iv-kicker iv-kicker-dark">{t("Supervision & certification")}</p>
+              <h2 className="iv-section-title mt-2">{t("An individual development path")}</h2>
+              <p className="mt-3 text-sm leading-relaxed iv-subtle">{t("Supervision cycle, recorded session review, written reflection and final certification review.")}</p>
+              <p className="mt-3 text-sm leading-relaxed iv-subtle">{t("Financial and investment terms are discussed during individual review. You receive full terms before enrolment. Applying creates no financial commitment.")}</p>
             </div>
           </div>
         </section>
 
         <section className="iv-executive-shell pb-9">
           <div className="iv-panel px-6 py-7 md:px-8">
-            <div className="flex flex-wrap items-baseline justify-between gap-2"><h2 className="iv-section-title">Your application</h2><p className="text-sm iv-subtle">Individual review · IV practice and OM education tracks</p></div>
-            <p className="mt-3 text-sm iv-subtle">Before applying, <Link to="/works" className="iv-text-link">explore Integral Values’ services and approach</Link> to understand where your expertise may fit.</p>
+            <div className="flex flex-wrap items-baseline justify-between gap-2"><h2 className="iv-section-title">{t("Your application")}</h2><p className="text-sm iv-subtle">{t("Individual review · IV practice and OM education tracks")}</p></div>
+            <p className="mt-3 text-sm iv-subtle">{t("Before applying,")} <Link to="/works" className="iv-text-link">{t("explore Integral Values’ services and approach")}</Link> {t("to understand where your expertise may fit.")}</p>
             <ol className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-              {["Create a private link","Open your link","Answer six questions","Profile & three referees"].map((item,i)=><li className="flex min-w-0 items-center gap-3 text-sm font-medium" key={item}><span className="iv-step-number">{i+1}</span>{item}</li>)}
+              {["Create a private link","Open your link","Answer six questions","Profile & three referees"].map((item,i)=><li className="flex min-w-0 items-center gap-3 text-sm font-medium" key={item}><span className="iv-step-number">{i+1}</span>{t(item)}</li>)}
             </ol>
-            <div className="mt-6 flex flex-wrap items-center gap-4"><a href={applyHref} className="iv-action">Start my application <ArrowRight size={17}/></a><Link to="/affiliate/status" className="iv-text-link">Track your application status</Link></div>
+            <div className="mt-6 flex flex-wrap items-center gap-4"><a href={applyHref} className="iv-action">{t("Start my application")} <ArrowRight size={17} aria-hidden="true" className={locale === "ar" ? "rotate-180" : undefined}/></a><Link to="/affiliate/status" className="iv-text-link">{t("Track your application status")}</Link></div>
           </div>
         </section>
 
         <section className="iv-executive-shell pb-10 grid gap-8 lg:grid-cols-[1.2fr_1fr]">
           <div>
-            <h2 className="iv-section-title">Before you apply</h2>
+            <h2 className="iv-section-title">{t("Before you apply")}</h2>
             <Accordion type="single" collapsible className="mt-3">
-              {FAQ.map(f=><AccordionItem key={f.q} value={f.q}><AccordionTrigger className="text-left text-sm font-semibold">{f.q}</AccordionTrigger><AccordionContent className="text-sm leading-relaxed iv-subtle">{f.a}</AccordionContent></AccordionItem>)}
+              {FAQ.map(f=><AccordionItem key={f.q} value={f.q}><AccordionTrigger className="text-start text-sm font-semibold">{t(f.q)}</AccordionTrigger><AccordionContent className="text-sm leading-relaxed iv-subtle">{t(f.a)}</AccordionContent></AccordionItem>)}
             </Accordion>
           </div>
           <div className="iv-panel p-6">
-            <h2 className="iv-section-title">Refer a practitioner</h2>
-            <p className="mt-2 mb-5 text-sm leading-relaxed iv-subtle">Generate and share your referral link. Applications opened through it are attributed to your code.</p>
+            <h2 className="iv-section-title">{t("Refer a practitioner")}</h2>
+            <p className="mt-2 mb-5 text-sm leading-relaxed iv-subtle">{t("Generate and share your referral link. Applications opened through it are attributed to your code.")}</p>
             <ReferralCapture/>
           </div>
         </section>

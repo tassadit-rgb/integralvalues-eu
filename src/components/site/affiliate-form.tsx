@@ -1,3 +1,5 @@
+import { useSiteLanguage } from "@/lib/site-language";
+import { translateAffiliate } from "@/lib/affiliate-copy";
 import { useMemo, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
@@ -11,7 +13,9 @@ import { createReferral } from "@/lib/referral.functions";
 // The direct legacy submission bypassed the full application/consent/referee workflow.
 // Keep the export for compatibility but route to the canonical four-step form.
 export function AffiliateForm() {
-  return <Link to="/apply" className="text-primary underline">Start an application</Link>;
+  const { locale } = useSiteLanguage();
+  const t = (text: string) => translateAffiliate(locale, text);
+  return <Link to="/apply" className="text-primary underline">{t("Start an application")}</Link>;
 }
 
 const referrerSchema = z.object({
@@ -20,6 +24,8 @@ const referrerSchema = z.object({
 });
 
 export function ReferralCapture() {
+  const { locale } = useSiteLanguage();
+  const t = (text: string) => translateAffiliate(locale, text);
   const create = useServerFn(createReferral);
   const [notice, setNotice] = useState(false);
   const [name, setName] = useState("");
@@ -49,9 +55,9 @@ export function ReferralCapture() {
     try {
       const result = await create({data:{...parsed.data,notice:true}});
       setCode(result.code);
-      toast.success("Your referral code is ready.");
+      toast.success(t("Your referral code is ready."));
     } catch {
-      toast.error("We could not create your referral code. Please try again.");
+      toast.error(t("We could not create your referral code. Please try again."));
     } finally { setBusy(false); }
 
   }
@@ -60,18 +66,18 @@ export function ReferralCapture() {
     return (
       <div className="border border-border bg-card p-8">
         <p className="text-xs uppercase tracking-[0.14em] text-muted-foreground">
-          Your referral code
+          {t("Your referral code")}
         </p>
-        <p className="mt-2 font-serif text-3xl text-primary">{code}</p>
-        <p className="mt-4 break-all text-sm text-muted-foreground">{link}</p>
+        <p dir="ltr" className="mt-2 font-serif text-3xl text-primary">{code}</p>
+        <p dir="ltr" className="mt-4 break-all text-sm text-muted-foreground">{link}</p>
         <Button
           className="mt-6"
           onClick={async () => {
-            try { await navigator.clipboard.writeText(link); toast.success("Referral link copied."); }
-            catch { toast.error("Copy the referral link manually."); }
+            try { await navigator.clipboard.writeText(link); toast.success(t("Referral link copied.")); }
+            catch { toast.error(t("Copy the referral link manually.")); }
           }}
         >
-          Copy referral link
+          {t("Copy referral link")}
         </Button>
       </div>
     );
@@ -82,7 +88,7 @@ export function ReferralCapture() {
       <div className="grid gap-5 sm:grid-cols-2">
         <div className="space-y-2">
           <Label htmlFor="ref_name" className="text-xs uppercase tracking-[0.14em]">
-            Name (optional)
+            {t("Name (optional)")}
           </Label>
           <Input
             id="ref_name"
@@ -93,10 +99,11 @@ export function ReferralCapture() {
         </div>
         <div className="space-y-2">
           <Label htmlFor="ref_email" className="text-xs uppercase tracking-[0.14em]">
-            Email
+            {t("Email")}
           </Label>
           <Input
             id="ref_email"
+            dir="ltr"
             type="email"
             value={email}
             maxLength={255}
@@ -106,11 +113,11 @@ export function ReferralCapture() {
       </div>
       <label className="flex gap-2 items-start text-xs text-muted-foreground">
         <input type="checkbox" checked={notice} onChange={(e)=>setNotice(e.target.checked)} required />
-        <span>I have read the <Link to="/privacy" className="underline">privacy notice</Link> and understand how my email is used to create the referral code.</span>
+        <span>{t("I have read the")} <Link to="/privacy" className="underline">{t("privacy notice")}</Link> {t("and understand how my email is used to create the referral code.")}</span>
       </label>
-      {error && <p className="text-xs text-primary">{error}</p>}
+      {error && <p className="text-xs text-primary">{t(error)}</p>}
       <Button type="submit" size="lg" disabled={busy}>
-        {busy ? "Creating…" : "Get my referral code"}
+        {busy ? t("Creating…") : t("Get my referral code")}
       </Button>
     </form>
   );
