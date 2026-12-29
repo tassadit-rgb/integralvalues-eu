@@ -70,7 +70,7 @@ function WheelPage() {
               <svg viewBox="-42 -42 524 524" className="w-full max-w-[440px]" role="img" aria-label={AREAS.map(a=>a.label+": "+scores[a.key]+"/10").join("; ")+"; Average: "+average+"/10"} data-testid="wheel-petals">
                 {AREAS.map((a,i)=>{
                   const [x,y]=labelPoint(i,220,220,185);
-                  const [lx,ly]=labelPoint(i,220,220,219);
+                  const [lx,ly]=(i===2||i===6)?[x,y+27]:labelPoint(i,220,220,219);
                   const lightText=i===1||i===7;
                   return <g key={a.key}>
                     <polygon points={petalPoints(i,10,220,220,54,164).map(p=>p.join(",")).join(" ")} fill="#EDE8F6"/>

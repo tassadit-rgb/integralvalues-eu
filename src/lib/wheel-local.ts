@@ -64,7 +64,7 @@ export function buildWheelPdf(scores: Scores): Blob {
     const value=String(scores[a.key]);
     const dark=i===1||i===7;
     txt(x-(value.length===2?6.6:3.3),y+4,value,12,true,dark?"#FFFFFF":ink);
-    const [lx,ly]=labelPoint(i,cx,cy,203);
+    const [lx,ly]=(i===2||i===6)?[x,y+23]:labelPoint(i,cx,cy,203);
     txt(lx-a.short.length*2.7,ly+3,a.short,10,true);
   });
   circle(cx,cy,44,ink);
