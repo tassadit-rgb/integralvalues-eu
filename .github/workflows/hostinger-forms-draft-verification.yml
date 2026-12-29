@@ -100,39 +100,7 @@ jobs:
         run: |
           if ! command -v pdfinfo >/dev/null; then sudo apt-get update -qq && sudo apt-get install -y -qq poppler-utils; fi
           pdf=/tmp/iv-executive-preview/10-wheel-sample.pdf
-          pdfinfo "$pdf" | grep -E '^Pages:[[:space:]]+1 and public-page design screenshots
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: iv-executive-design-preview
-          path: /tmp/iv-executive-preview/
-          retention-days: 7
-          if-no-files-found: warn
-      - name: Audit exact committed cleanup lock (full and production dependency groups)
-        if: always() && hashFiles('package-lock.json') != ''
-        shell: bash
-        run: |
-          npm audit --json --package-lock-only > /tmp/iv-cleanup-dependencies/audit-full.json || true
-          npm audit --json --package-lock-only --omit=dev > /tmp/iv-cleanup-dependencies/audit-runtime.json || true
-          node <<'NODE'
-          const fs=require("node:fs");
-          for(const kind of ["full","runtime"]){
-            const r=JSON.parse(fs.readFileSync("/tmp/iv-cleanup-dependencies/audit-"+kind+".json"));
-            console.log("AUDIT "+kind+" "+JSON.stringify(r.metadata?.vulnerabilities||r.error||{}));
-            for(const [name,v] of Object.entries(r.vulnerabilities||{})) console.log("AUDIT_FINDING "+kind+" "+name+" "+v.severity);
-            if(r.error||!r.metadata?.vulnerabilities)process.exitCode=2;
-            if(kind==="runtime"&&(r.metadata?.vulnerabilities?.critical||r.metadata?.vulnerabilities?.high)) process.exitCode=3;
-          }
-          NODE
-      - name: Retain tested exact cleanup lock and audit
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: iv-cleanup-dependencies
-          path: /tmp/iv-cleanup-dependencies/
-          retention-days: 7
-          if-no-files-found: warn
-
+          pdfinfo "$pdf" | grep -E '^Pages:[[:space:]]+1$'
           pdftotext -layout "$pdf" /tmp/wheel-scores.txt
           grep -E 'Career[[:space:]]+10/10' /tmp/wheel-scores.txt
           grep -E 'Health[[:space:]]+1/10' /tmp/wheel-scores.txt
