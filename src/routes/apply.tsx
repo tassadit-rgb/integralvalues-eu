@@ -6,6 +6,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { SiteLayout } from "@/components/site/site-layout";
 import { ArrowLeft, ArrowRight, ShieldCheck, CheckCircle2 } from "lucide-react";
 import { normalizeReferralCode } from "@/lib/referral-code";
+import { professionalTermsSchema, TURNOVER_BANDS, TURNOVER_LABELS, PROFESSIONAL_CURRENCIES, PRO_BONO_OPTIONS, PRO_BONO_LABELS, type ProfessionalTerms } from "@/lib/professional-terms";
 import { trackForInterest, type ScreeningTrack } from "@/lib/associate-screening";
 import { NETWORK_INTERESTS, NETWORK_LABELS, parseNetworkInterest, campaignSource, type NetworkInterest, type NetworkSource } from "@/lib/network-interest";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
@@ -142,7 +143,7 @@ function PrivacyNotice() {
         <li>
           <span className="text-ink">Purpose.</span> Your details, screening
           answers, network preference, campaign entry (if specified) and referee contacts are used only to assess and route your application
-          to the selected associate network(s) through the shared Integral Values intake. This choice is not consent to marketing.
+          to the selected associate network(s) through the shared Integral Values intake. Optional professional turnover, investment and pro bono estimates help tailor a possible collaboration proposal; they are not screening or exclusion criteria. This is not consent to marketing.
         </li>
         <li>
           <span className="text-ink">Referees.</span> We contact your referees
@@ -216,6 +217,44 @@ function NetworkChoice({value,onChange,error,id}:{value:NetworkInterest|null;onC
   </fieldset>;
 }
 
+function ProfessionalPreferences({value,onChange,error}:{value:ProfessionalTerms;onChange:(value:ProfessionalTerms)=>void;error?:string}) {
+  const update=<K extends keyof ProfessionalTerms>(key:K,v:ProfessionalTerms[K])=>onChange({...value,[key]:v});
+  return <section className="iv-subpanel p-4 sm:p-5 space-y-4" aria-labelledby="professional-preferences-heading">
+    <div>
+      <h3 id="professional-preferences-heading" className="iv-section-title">Your collaboration preferences</h3>
+      <p className="mt-2 text-sm iv-subtle">Optional and nonbinding. These professional figures help tailor a potential collaboration proposal during individual review. They are not eligibility criteria, do not affect screening, and imply no commitment, guaranteed missions or revenue. Do not share personal income.</p>
+    </div>
+    <div className="grid gap-4 sm:grid-cols-2">
+      <Field id="current_turnover_band" label="Current annual professional turnover (approximate)">
+        <select id="current_turnover_band" value={value.current_turnover_band??""} onChange={e=>update("current_turnover_band",(e.target.value||undefined) as ProfessionalTerms["current_turnover_band"])} className="h-11 w-full rounded-lg border border-input bg-white px-3 text-sm">
+          <option value="">Not provided</option>{TURNOVER_BANDS.map(b=><option key={b} value={b}>{TURNOVER_LABELS[b]}</option>)}
+        </select>
+      </Field>
+      <Field id="target_turnover_band" label="Annual turnover targeted through the network (estimate)">
+        <select id="target_turnover_band" value={value.target_turnover_band??""} onChange={e=>update("target_turnover_band",(e.target.value||undefined) as ProfessionalTerms["target_turnover_band"])} className="h-11 w-full rounded-lg border border-input bg-white px-3 text-sm">
+          <option value="">Not provided</option>{TURNOVER_BANDS.map(b=><option key={b} value={b}>{b==="none"?"No turnover target":TURNOVER_LABELS[b]}</option>)}
+        </select>
+      </Field>
+      <Field id="investment_amount" label="Annual professional investment budget (if agreed)">
+        <Input id="investment_amount" inputMode="numeric" placeholder="Optional whole amount" value={value.investment_amount??""} maxLength={9} onChange={e=>update("investment_amount",e.target.value||undefined)} />
+      </Field>
+      <Field id="professional_currency" label="Currency for these approximate figures">
+        <select id="professional_currency" value={value.currency??""} onChange={e=>update("currency",(e.target.value||undefined) as ProfessionalTerms["currency"])} className="h-11 w-full rounded-lg border border-input bg-white px-3 text-sm">
+          <option value="">Not provided / discuss another currency</option>{PROFESSIONAL_CURRENCIES.map(c=><option key={c} value={c}>{c}</option>)}
+        </select>
+      </Field>
+    </div>
+    <div className="space-y-2">
+      <Label htmlFor="pro_bono_availability" className="text-sm font-medium">Pro bono availability (optional)</Label>
+      <select id="pro_bono_availability" value={value.pro_bono_availability??""} onChange={e=>update("pro_bono_availability",(e.target.value||undefined) as ProfessionalTerms["pro_bono_availability"])} className="h-11 w-full rounded-lg border border-input bg-white px-3 text-sm">
+        <option value="">Not provided</option>{PRO_BONO_OPTIONS.map(b=><option key={b} value={b}>{PRO_BONO_LABELS[b]}</option>)}
+      </select>
+      <p className="text-xs iv-subtle">Availability for separately agreed unpaid activities; distinct from any applicable IV solidarity clause or supervision. No pro bono commitment is created by applying.</p>
+    </div>
+    {error&&<p role="alert" className="text-xs text-primary">{error}</p>}
+  </section>;
+}
+
 function ApplyPage() {
   const start = useServerFn(startApplication);
   const confirm = useServerFn(confirmApplication);
@@ -236,6 +275,7 @@ function ApplyPage() {
     outcome: ScreeningOutcome;
   } | null>(null);
   const [details, setDetails] = useState<Details>(EMPTY_DETAILS);
+  const [professionalTerms,setProfessionalTerms]=useState<ProfessionalTerms>({});
   const [referees, setReferees] = useState<Referee[]>(EMPTY_REFEREES);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [reference, setReference] = useState<string | null>(null);
@@ -329,6 +369,8 @@ function ApplyPage() {
     e.preventDefault();
     const next: Record<string, string> = {};
     if(!networkInterest) next.network_interest="Please choose a network.";
+    const parsedTerms=professionalTermsSchema.safeParse(professionalTerms);
+    if(!parsedTerms.success)next.professional_terms=parsedTerms.error.issues[0]?.message??"Check the optional professional figures.";
     const parsedDetails = detailsSchema.safeParse(details);
     if (!parsedDetails.success) {
       for (const issue of parsedDetails.error.issues) {
@@ -355,7 +397,7 @@ function ApplyPage() {
       next["consent_accuracy"] =
         "Please confirm the information you provided is accurate";
     setErrors(next);
-    if (Object.keys(next).length > 0 || !parsedDetails.success) {
+    if (Object.keys(next).length > 0 || !parsedDetails.success || !parsedTerms.success) {
       toast.error("Please correct the highlighted fields.");
       return;
     }
@@ -374,6 +416,7 @@ function ApplyPage() {
           referral_code: referral,
           network_interest:networkInterest,
           network_source:networkSource,
+          professional_terms:parsedTerms.data,
           screening: screening.answers,
           screening_track:screening.track,
           consent: { processing: true, referees: true, accuracy: true },
@@ -634,6 +677,8 @@ function ApplyPage() {
               </Field>
             </div>
 
+            <ProfessionalPreferences value={professionalTerms} onChange={setProfessionalTerms} error={errors.professional_terms}/>
+
             <div className="space-y-6">
               <div>
                 <h3 className="iv-section-title">
@@ -703,7 +748,7 @@ function ApplyPage() {
               >
                 I agree that Integral Values Psy &amp; Co may process the
                 information in this application for the purpose of assessing my
-                eligibility for the selected associate network(s).
+                eligibility for the selected associate network(s) and, if I choose to provide optional professional estimates, to tailor a potential collaboration proposal. These estimates are not screening criteria.
               </ConsentBox>
               <ConsentBox
                 id="consent_referees"

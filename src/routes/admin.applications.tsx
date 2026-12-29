@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
+import { TURNOVER_LABELS, PRO_BONO_LABELS } from "@/lib/professional-terms";
 import { NETWORK_LABELS, SOURCE_LABELS } from "@/lib/network-interest";
 import { SiteLayout, PageHero, Section } from "@/components/site/site-layout";
 import { Button } from "@/components/ui/button";
@@ -318,6 +319,15 @@ function ApplicationCard({
         </div>
       </dl>
 
+      <div className="mt-6 border-t border-border pt-6 text-sm" aria-label="Optional collaboration preferences">
+        <p className="text-xs uppercase tracking-[0.14em] text-muted-foreground">Collaboration preferences (optional, self-reported · not screening criteria)</p>
+        <dl className="mt-3 grid gap-3 sm:grid-cols-2">
+          <div><dt className="text-muted-foreground">Current annual professional turnover</dt><dd data-testid="current-turnover">{row.professional_terms?.current_turnover_band?TURNOVER_LABELS[row.professional_terms.current_turnover_band]+(row.professional_terms.currency&&row.professional_terms.current_turnover_band!=="none"&&row.professional_terms.current_turnover_band!=="discuss"?" "+row.professional_terms.currency:""):"Not provided"}</dd></div>
+          <div><dt className="text-muted-foreground">Annual target through the network</dt><dd data-testid="target-turnover">{row.professional_terms?.target_turnover_band?(row.professional_terms.target_turnover_band==="none"?"No turnover target":TURNOVER_LABELS[row.professional_terms.target_turnover_band])+(row.professional_terms.currency&&row.professional_terms.target_turnover_band!=="none"&&row.professional_terms.target_turnover_band!=="discuss"?" "+row.professional_terms.currency:""):"Not provided"}</dd></div>
+          <div><dt className="text-muted-foreground">Annual professional investment estimate</dt><dd data-testid="investment-budget">{row.professional_terms?.investment_amount!==undefined?row.professional_terms.investment_amount+" "+row.professional_terms.currency:"Not provided / discuss"}</dd></div>
+          <div><dt className="text-muted-foreground">Pro bono availability (nonbinding)</dt><dd data-testid="pro-bono">{row.professional_terms?.pro_bono_availability?PRO_BONO_LABELS[row.professional_terms.pro_bono_availability]:"Not provided"}</dd></div>
+        </dl>
+      </div>
       <div className="mt-6 border-t border-border pt-6 text-sm">
         <p className="text-xs uppercase tracking-[0.14em] text-muted-foreground">Screening (self-reported)</p>
         <p data-testid="screening-track">{row.screening_track==="om"?"OM Academy education / mentoring · individual review":row.screening_track==="iv"?"Integral Values professional-practice preselection":"Earlier screening record"}{row.screening_version?" ("+row.screening_version+")":""}</p>

@@ -1,21 +1,21 @@
-name: IV high-risk dependency cleanup verification (no deploy)
+name: IV collaboration terms verification (no deploy)
 
 on:
   push:
     branches:
-      - iv-dependency-cleanup-draft-20261229
+      - iv-collaboration-terms-draft-20261229
   workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: iv-dependency-cleanup-verification
+  group: iv-collaboration-terms-verification
   cancel-in-progress: true
 
 jobs:
   verify:
-    if: github.ref == 'refs/heads/iv-dependency-cleanup-draft-20261229'
+    if: github.ref == 'refs/heads/iv-collaboration-terms-draft-20261229'
     runs-on: ubuntu-24.04
     timeout-minutes: 12
     services:
@@ -49,6 +49,11 @@ jobs:
           cp package.json package-lock.json /tmp/iv-cleanup-dependencies/
           sha256sum package-lock.json
           npm ci --no-audit --no-fund
+      - name: Audit public-source references to former affiliation fees
+        shell: bash
+        run: |
+          git grep -n -I -E '(€[[:space:]]*(2[ ,.]?500|250|200)|(^|[^0-9])(2[ ,.]?500|250|200)[[:space:]]*€)' -- src public || true
+          if git grep -n -I -E '(€[[:space:]]*(2[ ,.]?500|250|200)|(^|[^0-9])(2[ ,.]?500|250|200)[[:space:]]*€)' -- src/routes/affiliate.tsx src/routes/apply.tsx src/routes/affiliate.status.tsx src/components/site/affiliate-screening.tsx; then echo "Historic affiliate price shown in application flow"; exit 1; fi
       - name: Verify unit and wiring policies
         run: npm run test:forms
       - name: Build for Hostinger Node

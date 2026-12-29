@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { applicationNetwork, type NetworkInterest, type NetworkSource } from "./network-interest";
+import { decodeProfessionalTerms, type ProfessionalTerms } from "./professional-terms";
 
 export const APPLICATION_STAGES = [
   "new",
@@ -34,6 +35,7 @@ export type AdminApplication = {
   network_source: NetworkSource|null;
   screening_track: "iv"|"om"|null;
   screening_version: string|null;
+  professional_terms:ProfessionalTerms|null;
   referees: Array<{name:string;email:string;relationship:string}>;
 };
 
@@ -47,15 +49,15 @@ const updateSchema = z.object({
   status_note: z.string().trim().max(1000).nullable(),
 });
 
-type ApplicationDbRow = Omit<AdminApplication,"created_at"|"updated_at"|"screening"|"referees"|"network_interest"|"network_source"|"screening_track"|"screening_version"> &
+type ApplicationDbRow = Omit<AdminApplication,"created_at"|"updated_at"|"screening"|"referees"|"network_interest"|"network_source"|"screening_track"|"screening_version"|"professional_terms"> &
   {created_at:Date;updated_at:Date;screening:unknown;referees:unknown};
 const appColumns = "id,reference_code,full_name,email,phone,country,profession,credentials,fields,message,referral_code,status,status_note,created_at,updated_at,screening_outcome,screening,referees";
 function serialize(row: ApplicationDbRow): AdminApplication {
   const decode=(value:unknown):unknown=>typeof value==="string" ? JSON.parse(value) : value;
   const stored=z.record(z.string(),z.string()).parse(decode(row.screening));
-  const {networkInterest,networkSource,screeningTrack,screeningVersion,answers:screening}=applicationNetwork(stored);
+  const {networkInterest,networkSource,screeningTrack,screeningVersion,professionalTermsRaw,answers:screening}=applicationNetwork(stored);
   const referees=z.array(z.object({name:z.string(),email:z.string(),relationship:z.string()})).parse(decode(row.referees));
-  return {...row,screening,network_interest:networkInterest,network_source:networkSource,screening_track:screeningTrack,screening_version:screeningVersion,referees,created_at:row.created_at.toISOString(),updated_at:row.updated_at.toISOString()};
+  return {...row,screening,network_interest:networkInterest,network_source:networkSource,screening_track:screeningTrack,screening_version:screeningVersion,professional_terms:decodeProfessionalTerms(professionalTermsRaw),referees,created_at:row.created_at.toISOString(),updated_at:row.updated_at.toISOString()};
 }
 
 export const signInFormsAdmin = createServerFn({method:"POST"})

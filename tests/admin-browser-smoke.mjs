@@ -111,6 +111,14 @@ try{
   await page.setViewportSize({width:1440,height:1000});
   await page.goto(origin+"/affiliate");
   await page.getByText("Practise independently.",{exact:false}).first().waitFor();
+  await page.getByRole("button",{name:"What is required for certification?",exact:true}).click();
+  assert.ok((await page.locator("main").innerText()).includes("Financial and investment terms"));
+  assert.ok(!/€\s*(?:2[ ,.]?500|250|200)\b/.test(await page.locator("main").innerText()));
+  await page.getByRole("button",{name:"How are financial terms agreed?",exact:true}).click();
+  await page.getByText("Applying does not create a financial commitment or guarantee a paid mission or revenue.",{exact:false}).waitFor();
+  assert.ok(!/€\s*(?:2[ ,.]?500|250|200)\b/.test(await page.locator("main").innerText()));
+  await page.getByRole("button",{name:"How are financial terms agreed?",exact:true}).click();
+  await page.evaluate(()=>window.scrollTo(0,0));
   const cta=page.getByRole("link",{name:"Start my application",exact:true}).first();
   assert.ok((await cta.boundingBox()).y<780);
   await page.screenshot({path:"/tmp/iv-executive-preview/01-affiliate-desktop.png",animations:"disabled",fullPage:true});
@@ -183,7 +191,14 @@ try{
   assert.equal(await applicationPage.locator("#network-final-both").getAttribute("data-state"),"checked");
   for(const [key,value] of Object.entries({full_name:"CI Executive Fixture",country:"France",profession:"Coach",fields:"Leadership",credentials:"Certified coaching and practice experience"})){await applicationPage.locator("#"+key).fill(value);}
   for(let i=0;i<3;i++){for(const [key,value] of Object.entries({name:"Fictional Referee "+i,email:"referee"+i+"@example.test",relationship:"Colleague"})){await applicationPage.locator("#referee_"+i+"_"+key).fill(value);}}
+  await applicationPage.locator("#current_turnover_band").selectOption("25k_50k");
+  await applicationPage.locator("#target_turnover_band").selectOption("10k_25k");
+  await applicationPage.locator("#investment_amount").fill("3700");
+  await applicationPage.locator("#pro_bono_availability").selectOption("up_to_2");
   for(const id of ["consent_processing","consent_referees","consent_accuracy"])await applicationPage.locator("#"+id).click();
+  await applicationPage.getByRole("button",{name:"Submit application",exact:true}).click();
+  await applicationPage.getByText("Select a currency for the professional figures, or leave them blank.",{exact:true}).waitFor();
+  await applicationPage.locator("#professional_currency").selectOption("EUR");
   await applicationPage.getByRole("button",{name:"Submit application",exact:true}).click();
   await applicationPage.getByRole("heading",{name:"Application submitted",exact:true}).waitFor();
   const [submitted]=await conn.execute("SELECT reference_code,status,referees,screening,referral_code,consent_version FROM iv_affiliate_applications WHERE email=? AND brand='integral-values'",["ci-executive@example.test"]);
@@ -193,8 +208,9 @@ try{
   assert.equal(storedScreening.network_interest,"both");
   assert.equal(storedScreening.network_source,"iv");
   assert.equal(storedScreening.screening_track,"iv");assert.equal(storedScreening.screening_version,"iv-practice-v1");
-  assert.equal(Object.keys(storedScreening).filter(key=>!["network_interest","network_source","screening_track","screening_version"].includes(key)).length,6);
-  assert.equal(submitted[0].consent_version,"2026-12-29-network-intake-v1");
+  assert.deepEqual(JSON.parse(storedScreening.professional_terms),{version:"collaboration-intent-v1",current_turnover_band:"25k_50k",target_turnover_band:"10k_25k",investment_amount:"3700",currency:"EUR",pro_bono_availability:"up_to_2"});
+  assert.equal(Object.keys(storedScreening).filter(key=>!["network_interest","network_source","screening_track","screening_version","professional_terms"].includes(key)).length,6);
+  assert.equal(submitted[0].consent_version,"2026-12-29-collab-intent-v2");
   stage="Executive status lookup";
   await applicationPage.getByRole("link",{name:"Track my application",exact:true}).click();
   await applicationPage.getByRole("heading",{name:"Check your application status",exact:true}).waitFor();
@@ -257,6 +273,7 @@ try{
   const omScreening=typeof unregistered[0].screening==="string"?JSON.parse(unregistered[0].screening):unregistered[0].screening;
   assert.equal(omScreening.network_interest,"om");assert.equal(omScreening.network_source,"om");
   assert.equal(omScreening.screening_track,"om");assert.equal(omScreening.screening_version,"om-education-v1");
+  assert.deepEqual(JSON.parse(omScreening.professional_terms),{version:"collaboration-intent-v1"});
   assert.equal(unregistered[0].screening_outcome,"conditional");assert.equal(omScreening.om_expertise,"education");assert.equal(omScreening.om_experience,"under_1");assert.equal(omScreening.insurance,undefined);
   await forged.getByRole("link",{name:"Track my application",exact:true}).click();
   await forged.locator("#reference_code").fill(unregistered[0].reference_code);
@@ -281,11 +298,21 @@ try{
     assert.equal((await card.getByTestId("network-source").textContent()).trim(),source);
     assert.equal(await card.getByText("network_interest",{exact:true}).count(),0);
     assert.equal(await card.getByText("screening_track",{exact:true}).count(),0);
+    assert.equal(await card.getByText("professional_terms",{exact:true}).count(),0);
+    if(name==="CI Executive Fixture"){
+      assert.equal((await card.getByTestId("current-turnover").textContent()).trim(),"25,000–49,999 EUR");
+      assert.equal((await card.getByTestId("target-turnover").textContent()).trim(),"10,000–24,999 EUR");
+      assert.equal((await card.getByTestId("investment-budget").textContent()).trim(),"3700 EUR");
+      assert.equal((await card.getByTestId("pro-bono").textContent()).trim(),"Up to 2% of professional time");
+    }else{
+      assert.equal((await card.getByTestId("current-turnover").textContent()).trim(),"Not provided");
+      assert.equal((await card.getByTestId("investment-budget").textContent()).trim(),"Not provided / discuss");
+    }
     if(name==="CI Unregistered Referral")assert.ok((await card.getByTestId("screening-track").textContent()).includes("OM Academy education / mentoring"));
   }
   await page.getByRole("button",{name:"Sign out",exact:true}).click();
   await page.getByRole("heading",{name:"Administrator sign in"}).waitFor();
-  console.log("Shared intake: IV and OM campaign attribution separated from editable interest, cross-browser choice, admin labels and legacy fallback verified");
+  console.log("Shared intake: campaign attribution, optional professional current/target turnover, investment and pro bono estimates persisted and displayed only in admin; blank OM and legacy records passed");
   stage="Contact validation short inquiry";
   await applicationPage.goto(origin+"/contact");
   await applicationPage.locator("#first").fill("CI");await applicationPage.locator("#last").fill("Contact");

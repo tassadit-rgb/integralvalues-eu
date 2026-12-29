@@ -5,7 +5,7 @@ export const NETWORK_LABELS:Record<NetworkInterest,{en:string;fr:string}> = {
   om:{en:"OM Academy",fr:"OM Academy"},
   both:{en:"Both networks",fr:"Les deux réseaux"},
 };
-export const APPLICATION_CONSENT_VERSION = "2026-12-29-network-intake-v1";
+export const APPLICATION_CONSENT_VERSION = "2026-12-29-collab-intent-v2";
 export const NETWORK_INTEREST_KEY = "network_interest";
 export const NETWORK_SOURCES = ["iv","om","direct"] as const;
 export type NetworkSource = typeof NETWORK_SOURCES[number];
@@ -21,6 +21,6 @@ export function parseNetworkInterest(value:unknown):NetworkInterest|null {
   return typeof value==="string" && (NETWORK_INTERESTS as readonly string[]).includes(value) ? value as NetworkInterest : null;
 }
 export function applicationNetwork(screening:Record<string,string>) {
-  const { [NETWORK_INTEREST_KEY]:candidate, [NETWORK_SOURCE_KEY]:source, screening_track:track, screening_version:version, ...answers } = screening;
-  return {networkInterest:parseNetworkInterest(candidate),networkSource:parseNetworkSource(source),screeningTrack:track==="iv"||track==="om"?track:null,screeningVersion:typeof version==="string"?version:null,answers};
+  const { [NETWORK_INTEREST_KEY]:candidate, [NETWORK_SOURCE_KEY]:source, screening_track:track, screening_version:version, professional_terms:professionalTermsRaw, ...answers } = screening;
+  return {networkInterest:parseNetworkInterest(candidate),networkSource:parseNetworkSource(source),screeningTrack:track==="iv"||track==="om"?track:null,screeningVersion:typeof version==="string"?version:null,professionalTermsRaw:typeof professionalTermsRaw==="string"?professionalTermsRaw:null,answers};
 }

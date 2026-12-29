@@ -21,13 +21,13 @@ export const Route = createFileRoute("/affiliate")({
       {
         name: "description",
         content:
-          "Join the Integral Values affiliate network: psychologists, coaches and supervisors working under a shared integrative charter, with a solidarity commitment and B2B mission access.",
+          "Join the Integral Values affiliate network: psychologists, coaches and supervisors working under a shared integrative charter, with a solidarity commitment and potential B2B opportunities.",
       },
       { property: "og:title", content: "Affiliate Network — Integral Values Psy & Co" },
       {
         property: "og:description",
         content:
-          "Practitioner affiliation: clinical sovereignty, supervision, certification path and a structured solidarity clause.",
+          "Practitioner affiliation: clinical sovereignty, supervision, certification path and a structured solidarity clause. Individual review before commitment.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -47,11 +47,15 @@ const FAQ = [
   },
   {
     q: "What is required for certification?",
-    a: "Completion of the supervision cycle, two recorded sessions submitted for review, a written case reflection, and a final certification review with the founder. The full path is €2,500 (supervision at €250 per session, recorded review at €200 per record) and ends with entry to the Integral Values Associate Network.",
+    a: "Completion of the supervision cycle, two recorded sessions submitted for review, a written case reflection, and a final certification review with the founder. The path leads to an individual certification decision and possible entry to the Integral Values Associate Network. Financial and investment terms are discussed during individual review; full terms are provided before enrolment, and applying is not a commitment.",
+  },
+  {
+    q: "How are financial terms agreed?",
+    a: "Financial and investment terms are discussed during individual review. You receive the full terms before deciding whether to enrol. Applying does not create a financial commitment or guarantee a paid mission or revenue.",
   },
   {
     q: "What does the solidarity clause commit me to?",
-    a: "An indicative 5 to 10 % of your declared annual time, spread across supervision, transmission and supervised solidarity sessions. It never reduces your standard remuneration and grants priority access to B2B and institutional missions.",
+    a: "An indicative 5 to 10 % of your declared annual time, spread across supervision, transmission and supervised solidarity sessions. It never reduces your standard remuneration and may open access to B2B and institutional opportunities, subject to availability and suitability.",
   },
   {
     q: "Do I keep my own clients and methods?",
@@ -93,7 +97,7 @@ function AffiliatePage() {
           <div className="mt-5 grid gap-3 md:grid-cols-3">
             {[
               {Icon:ShieldCheck, title:"Clinical sovereignty", body:"Keep your clients, methods and professional responsibility. The charter frames ethics and quality."},
-              {Icon:Globe2, title:"B2B & institutional access", body:"Priority access to corporate, institutional and intercultural missions through CORE and partners."},
+              {Icon:Globe2, title:"B2B & institutional access", body:"Explore corporate, institutional and intercultural opportunities through CORE and partners, subject to fit and availability. No mission or revenue is guaranteed."},
               {Icon:GraduationCap,title:"Supervision & certification",body:"ICF-standard supervision, recorded session review and a structured certification path."},
             ].map(({Icon,title,body})=><article key={title} className="iv-panel p-5"><Icon aria-hidden="true" size={23} className="iv-icon"/><h3 className="mt-3 font-semibold">{title}</h3><p className="mt-2 text-sm leading-relaxed iv-subtle">{body}</p></article>)}
           </div>
@@ -104,15 +108,13 @@ function AffiliatePage() {
             <div>
               <p className="iv-kicker iv-kicker-dark">The commitment</p>
               <h2 className="iv-section-title mt-2">A protected contribution</h2>
-              <p className="mt-3 text-sm leading-relaxed iv-subtle">An indicative 5–10% of declared annual time for supervision, teaching, transmission and supervised solidarity sessions. It does not reduce standard remuneration and grants priority mission access and internal statutory recognition.</p>
+              <p className="mt-3 text-sm leading-relaxed iv-subtle">An indicative 5–10% of declared annual time for supervision, teaching, transmission and supervised solidarity sessions. It does not reduce standard remuneration; potential mission opportunities depend on fit and availability, with internal statutory recognition.</p>
             </div>
             <div className="md:border-l md:pl-8">
               <p className="iv-kicker iv-kicker-dark">Supervision & certification</p>
-              <dl className="mt-3 grid grid-cols-2 gap-4">
-                <div><dt className="text-sm iv-subtle">1:1 supervision</dt><dd className="iv-amount">€250<span className="text-sm font-normal"> / session</span></dd></div>
-                <div><dt className="text-sm iv-subtle">Full path</dt><dd className="iv-amount">€2,500</dd></div>
-              </dl>
-              <p className="mt-3 text-sm leading-relaxed iv-subtle">Supervision cycle, recorded session review (€200 per record), written reflection and final certification review.</p>
+              <h2 className="iv-section-title mt-2">An individual development path</h2>
+              <p className="mt-3 text-sm leading-relaxed iv-subtle">Supervision cycle, recorded session review, written reflection and final certification review.</p>
+              <p className="mt-3 text-sm leading-relaxed iv-subtle">Financial and investment terms are discussed during individual review. You receive full terms before enrolment. Applying creates no financial commitment.</p>
             </div>
           </div>
         </section>
@@ -120,6 +122,7 @@ function AffiliatePage() {
         <section className="iv-executive-shell pb-9">
           <div className="iv-panel px-6 py-7 md:px-8">
             <div className="flex flex-wrap items-baseline justify-between gap-2"><h2 className="iv-section-title">Your application</h2><p className="text-sm iv-subtle">Individual review · IV practice and OM education tracks</p></div>
+            <p className="mt-3 text-sm iv-subtle">Before applying, <Link to="/works" className="iv-text-link">explore Integral Values’ services and approach</Link> to understand where your expertise may fit.</p>
             <ol className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
               {["Create a private link","Open your link","Answer six questions","Profile & three referees"].map((item,i)=><li className="flex min-w-0 items-center gap-3 text-sm font-medium" key={item}><span className="iv-step-number">{i+1}</span>{item}</li>)}
             </ol>
