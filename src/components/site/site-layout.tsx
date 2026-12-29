@@ -1,5 +1,6 @@
-import { Link } from "@tanstack/react-router";
+import { Link, useRouterState } from "@tanstack/react-router";
 import { useState, type ReactNode } from "react";
+import { useSiteLanguage, SiteLanguageSelector } from "@/lib/site-language";
 import { NewsletterSignup } from "@/components/site/newsletter-signup";
 
 const NAV = [
@@ -11,6 +12,7 @@ const NAV = [
   { to: "/for-you", label: "For You" },
   { to: "/books", label: "Editions" },
   { to: "/circle", label: "Circle" },
+  { to: "/affiliate", label: "Associate Network" },
   { to: "/contact", label: "Contact" },
 ] as const;
 
@@ -21,26 +23,28 @@ export function BookButton({
   className?: string;
   label?: string;
 }) {
+  const {tr}=useSiteLanguage();
   return (
     <Link
       to="/booking"
       className={`inline-flex items-center justify-center rounded-full bg-primary px-6 py-3 text-[0.7rem] uppercase tracking-[0.18em] text-primary-foreground transition-opacity hover:opacity-90 ${className}`}
     >
-      {label}
+      {tr(label)}
     </Link>
   );
 }
 
 export function SiteHeader() {
   const [open, setOpen] = useState(false);
+  const {locale,tr}=useSiteLanguage();
 
   return (
-    <header className="sticky top-0 z-40 border-b border-border/50 bg-background/85 backdrop-blur-md">
-      <div className="mx-auto flex max-w-6xl items-center justify-between gap-6 px-6 py-3 lg:px-10 lg:py-4">
+    <header lang={locale} dir={locale==="ar"?"rtl":"ltr"} className="sticky top-0 z-40 border-b border-border/50 bg-background/85 backdrop-blur-md">
+      <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-4 py-3 sm:gap-5 sm:px-6 lg:px-10 lg:py-4">
         <Link
           to="/"
           className="flex shrink-0 items-center"
-          aria-label="Integral Values home"
+          aria-label={tr("Integral Values home")}
         >
           <img
             src="/Logo-icon.png"
@@ -49,7 +53,7 @@ export function SiteHeader() {
           />
         </Link>
 
-        <nav className="hidden items-center gap-5 lg:flex xl:gap-6">
+        <nav className="hidden flex-1 flex-wrap items-center justify-center gap-x-3 gap-y-2 xl:flex">
           {NAV.map((n) => (
             <Link
               key={n.to}
@@ -57,25 +61,26 @@ export function SiteHeader() {
               className="text-[0.68rem] uppercase tracking-[0.10em] text-muted-foreground transition-colors hover:text-ink xl:text-[0.72rem] xl:tracking-[0.12em]"
               activeProps={{ className: "text-ink" }}
             >
-              {n.label}
+              {tr(n.label)}
             </Link>
           ))}
           <BookButton />
         </nav>
 
+        <SiteLanguageSelector className="shrink-0"/>
         <button
           type="button"
           onClick={() => setOpen((v) => !v)}
-          className="text-[0.72rem] uppercase tracking-[0.2em] text-muted-foreground lg:hidden"
+          className="text-[0.72rem] uppercase tracking-[0.2em] text-muted-foreground xl:hidden"
           aria-expanded={open}
-          aria-label={open ? "Close navigation" : "Open navigation"}
+          aria-label={tr(open ? "Close navigation" : "Open navigation")}
         >
-          {open ? "Close" : "Menu"}
+          {tr(open ? "Close" : "Menu")}
         </button>
       </div>
 
       {open && (
-        <nav className="border-t border-border/50 px-6 py-5 lg:hidden">
+        <nav className="border-t border-border/50 px-6 py-5 xl:hidden">
           <ul className="space-y-4">
             {NAV.map((n) => (
               <li key={n.to}>
@@ -84,7 +89,7 @@ export function SiteHeader() {
                   onClick={() => setOpen(false)}
                   className="block text-base text-muted-foreground hover:text-ink"
                 >
-                  {n.label}
+                  {tr(n.label)}
                 </Link>
               </li>
             ))}
@@ -96,11 +101,12 @@ export function SiteHeader() {
 }
 
 export function SiteFooter() {
+  const {locale,tr}=useSiteLanguage();
   return (
-    <footer className="mt-28 bg-navy text-background/80">
+    <footer lang={locale} dir={locale==="ar"?"rtl":"ltr"} className="mt-28 bg-navy text-background/80">
       <div className="mx-auto grid max-w-6xl gap-12 px-6 py-20 md:grid-cols-[1.4fr_1fr_1fr] lg:px-10">
         <div>
-          <Link to="/" className="inline-flex items-center gap-4" aria-label="Integral Values home">
+          <Link to="/" className="inline-flex items-center gap-4" aria-label={tr("Integral Values home")}>
             <img
               src="/Logo-icon.png"
               alt=""
@@ -112,17 +118,17 @@ export function SiteFooter() {
             </span>
           </Link>
           <p className="mt-6 font-serif text-2xl leading-snug text-background">
-            Helping Humanity Flourish.
+            {tr("Helping Humanity Flourish.")}
           </p>
           <p className="mt-6 max-w-sm text-sm leading-relaxed text-background/70">
-            Because trust begins long before the first conversation.
+            {tr("Because trust begins long before the first conversation.")}
           </p>
           <p className="mt-6 text-sm text-background/70">hello@integralvalues.eu</p>
         </div>
 
         <div>
           <p className="text-[0.68rem] uppercase tracking-[0.28em] text-background/50">
-            Explore
+            {tr("Explore")}
           </p>
           <ul className="mt-5 space-y-3 text-sm text-background/75">
             {[
@@ -137,7 +143,7 @@ export function SiteFooter() {
             ].map((l) => (
               <li key={l.to}>
                 <Link to={l.to} className="hover:text-background">
-                  {l.label}
+                  {tr(l.label)}
                 </Link>
               </li>
             ))}
@@ -146,22 +152,22 @@ export function SiteFooter() {
 
         <div>
           <p className="text-[0.68rem] uppercase tracking-[0.28em] text-background/50">
-            Trust
+            {tr("Trust")}
           </p>
           <ul className="mt-5 space-y-3 text-sm text-background/75">
             <li>
               <Link to="/security" className="hover:text-background">
-                Security
+                {tr("Security")}
               </Link>
             </li>
             <li>
               <Link to="/code-of-conduct" className="hover:text-background">
-                Code of Conduct
+                {tr("Code of Conduct")}
               </Link>
             </li>
             <li>
               <Link to="/privacy" className="hover:text-background">
-                Privacy
+                {tr("Privacy")}
               </Link>
             </li>
           </ul>
@@ -175,16 +181,16 @@ export function SiteFooter() {
           <span>© {new Date().getFullYear()} Integral Values</span>
           <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
             <Link to="/security" className="hover:text-background">
-              Security
+              {tr("Security")}
             </Link>
             <Link to="/code-of-conduct" className="hover:text-background">
-              Code of Conduct
+              {tr("Code of Conduct")}
             </Link>
             <Link to="/privacy" className="hover:text-background">
-              Privacy
+              {tr("Privacy")}
             </Link>
           </div>
-          <span>Human First. Purpose Driven. Transformation Inspired.</span>
+          <span>{tr("Human First. Purpose Driven. Transformation Inspired.")}</span>
         </div>
       </div>
     </footer>
@@ -192,10 +198,15 @@ export function SiteFooter() {
 }
 
 export function SiteLayout({ children, focused = false }: { children: ReactNode; focused?: boolean }) {
+  const {locale,tr}=useSiteLanguage();
+  const path=useRouterState({select:s=>s.location.pathname});
+  const localized=path==="/"||path==="/affiliate"||path==="/apply"||path==="/affiliate/status"||path==="/wheel";
+  const contentLocale=localized?locale:"en";
   return (
     <div className="min-h-screen bg-background">
       <SiteHeader />
-      <main className={focused ? "" : "pb-20 lg:pb-0"}>{children}</main>
+      {!localized&&locale!=="en"&&<p role="status" lang={locale} dir={locale==="ar"?"rtl":"ltr"} className="mx-auto max-w-6xl px-6 py-3 text-sm text-muted-foreground">{tr("This page is currently available in English.")}</p>}
+      <main lang={contentLocale} dir={contentLocale==="ar"?"rtl":"ltr"} className={focused ? "" : "pb-20 lg:pb-0"}>{children}</main>
       <SiteFooter />
       {!focused && <div className="fixed inset-x-0 bottom-0 z-40 border-t border-border/60 bg-background/95 px-4 py-3 backdrop-blur-md lg:hidden">
         <BookButton className="w-full py-3.5" />

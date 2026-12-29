@@ -1,10 +1,11 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { useSiteLanguage } from "@/lib/site-language";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 
-import { AREAS, emptyScores, averageScore, petalPoints, ringPoints, labelPoint, buildWheelPdf, type Scores, WHEEL_COPY, type WheelLocale } from "@/lib/wheel-local";
+import { AREAS, emptyScores, averageScore, petalPoints, ringPoints, labelPoint, buildWheelPdf, type Scores, WHEEL_COPY } from "@/lib/wheel-local";
 
 export const Route = createFileRoute("/wheel")({
   head: () => ({
@@ -27,7 +28,7 @@ export const Route = createFileRoute("/wheel")({
 
 
 function WheelPage() {
-  const [locale,setLocale] = useState<WheelLocale>("en");
+  const {locale,setLocale} = useSiteLanguage();
   const t=WHEEL_COPY[locale],rtl=locale==="ar";
   const [scores, setScores] = useState<Scores>(emptyScores);
   const [error, setError] = useState<string | null>(null);
@@ -92,7 +93,7 @@ function WheelPage() {
                 <text x="220" y="214" textAnchor="middle" fill="#FFFFFF" fontSize="27" fontWeight="700" direction="ltr">{average}</text>
                 <text x="220" y="233" textAnchor="middle" fill="#FFFFFF" fontSize="11" fontWeight="600" direction={rtl?"rtl":"ltr"}>{t.avgLabel}</text>
               </svg>
-              <p className="mb-1 text-sm font-medium">{t.average}: <span dir="ltr" data-testid="wheel-average" aria-live="polite" className="font-bold tabular-nums">{average}</span> / 10</p>
+              <p className="mb-1 text-sm font-medium">{t.average}: <span dir="ltr"><span data-testid="wheel-average" aria-live="polite" className="font-bold tabular-nums">{average}</span> / 10</span></p>
               <p className="mb-3 text-center text-xs text-muted-foreground">{t.judgment}</p>
             </section>
             <section className="space-y-2" aria-label={t.rate}>

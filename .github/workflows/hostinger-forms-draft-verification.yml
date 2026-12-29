@@ -1,21 +1,21 @@
-name: IV trilingual local Wheel and PDF verification (no deploy)
+name: IV phase-one trilingual public journey verification (no deploy)
 
 on:
   push:
     branches:
-      - iv-wheel-trilingual-draft-20261229
+      - iv-public-trilingual-draft-20261229
   workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: iv-wheel-trilingual-verification
+  group: iv-public-trilingual-verification
   cancel-in-progress: true
 
 jobs:
   verify:
-    if: github.ref == 'refs/heads/iv-wheel-trilingual-draft-20261229'
+    if: github.ref == 'refs/heads/iv-public-trilingual-draft-20261229'
     runs-on: ubuntu-24.04
     timeout-minutes: 12
     services:

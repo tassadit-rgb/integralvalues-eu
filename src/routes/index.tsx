@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { SiteLayout, Section, BookButton } from "@/components/site/site-layout";
 import { FourCFramework } from "@/components/site/four-c";
 import { IntegralValues } from "@/components/site/integral-values";
+import { useHomeCopy } from "@/lib/home-copy";
 import { FounderSignature } from "@/components/site/founder-signature";
 import heroBrand from "@/assets/hero-brand.jpg";
 
@@ -93,6 +94,7 @@ const WORKS_TABS = [
 ] as const;
 
 function WorksTabs() {
+  const t = useHomeCopy();
   const [active, setActive] = useState(0);
 
   useEffect(() => {
@@ -108,16 +110,16 @@ function WorksTabs() {
   return (
     <section className="overflow-hidden bg-background">
       <div className="mx-auto max-w-6xl px-6 py-24 lg:px-10 lg:py-28">
-        <p className="eyebrow">Works</p>
+        <p className="eyebrow">{t("Works")}</p>
         <h2 className="mt-5 max-w-2xl font-serif text-3xl leading-tight text-ink sm:text-4xl">
-          Five stages. One integral trajectory.
+          {t("Five stages. One integral trajectory.")}
         </h2>
 
         <div className="mt-10 overflow-x-auto border-b border-border/70 pb-px">
           <div
             className="flex min-w-max gap-8"
             role="tablist"
-            aria-label="Integral Values Works"
+            aria-label={t("Integral Values Works")}
           >
             {WORKS_TABS.map((item, index) => (
               <button
@@ -127,13 +129,13 @@ function WorksTabs() {
                 aria-selected={active === index}
                 aria-controls="works-panel"
                 onClick={() => setActive(index)}
-                className={`relative pb-4 text-left text-[0.72rem] uppercase tracking-[0.16em] transition-colors ${
+                className={`relative pb-4 text-start text-[0.72rem] uppercase tracking-[0.16em] transition-colors ${
                   active === index
                     ? "text-ink after:absolute after:inset-x-0 after:bottom-0 after:h-px after:bg-primary"
                     : "text-muted-foreground hover:text-ink"
                 }`}
               >
-                {item.title}
+                {t(item.title)}
               </button>
             ))}
           </div>
@@ -145,13 +147,13 @@ function WorksTabs() {
           className="mt-12 grid min-h-52 gap-8 rounded-[2rem] border border-border/60 bg-secondary/25 p-8 sm:p-10 lg:grid-cols-[0.85fr_1.15fr] lg:items-center"
         >
           <div>
-            <p className="font-serif text-3xl text-ink sm:text-4xl">{current.title}</p>
+            <p className="font-serif text-3xl text-ink sm:text-4xl">{t(current.title)}</p>
             <p className="mt-4 font-serif text-xl italic text-ink/65 sm:text-2xl">
-              {current.line}
+              {t(current.line)}
             </p>
           </div>
           <p className="max-w-xl text-sm leading-relaxed text-muted-foreground sm:text-base">
-            {current.body}
+            {t(current.body)}
           </p>
         </div>
 
@@ -171,6 +173,7 @@ function WorksTabs() {
 }
 
 function HomePage() {
+  const t = useHomeCopy();
   return (
     <SiteLayout>
       <section className="relative overflow-hidden">
@@ -187,21 +190,21 @@ function HomePage() {
         <div className="absolute inset-0 bg-navy/45" />
         <div className="relative mx-auto flex min-h-[78vh] max-w-6xl flex-col justify-center px-6 py-28 lg:px-10">
           <p className="reveal text-[0.7rem] uppercase tracking-[0.28em] text-background/70">
-            You're Not Alone.
+            {t("You\'re Not Alone.")}
           </p>
           <h1 className="reveal mt-8 max-w-3xl text-5xl leading-[1.05] text-background sm:text-6xl lg:text-7xl">
-            Helping You Heal. Grow. Flourish.
+            {t("Helping You Heal. Grow. Flourish.")}
           </h1>
           <p className="reveal mt-8 max-w-xl text-sm uppercase tracking-[0.14em] text-background/75">
-            Integrative Psychology • Coaching • Cross-Cultural Intelligence • Leadership
+            {t("Integrative Psychology • Coaching • Cross-Cultural Intelligence • Leadership")}
           </p>
           <div className="reveal mt-12 flex flex-wrap items-center gap-4">
-            <BookButton />
+            <BookButton label={t("Book a Consultation")} />
             <Link
               to="/method"
               className="inline-flex items-center justify-center rounded-full border border-background/50 px-6 py-3 text-[0.7rem] uppercase tracking-[0.18em] text-background transition-colors hover:bg-background hover:text-ink"
             >
-              Discover Our Approach
+              {t("Discover Our Approach")}
             </Link>
           </div>
         </div>
@@ -214,43 +217,40 @@ function HomePage() {
         />
         <div className="relative mx-auto max-w-3xl px-6 py-28 text-center lg:py-36">
           <h2 className="font-serif text-3xl leading-snug text-ink sm:text-5xl">
-            We don't simply solve problems.
+            {t("We don\'t simply solve problems.")}
             <br />
-            We help people become whole.
+            {t("We help people become whole.")}
           </h2>
           <p className="mx-auto mt-10 max-w-xl text-base leading-relaxed text-muted-foreground">
-            Integral Values brings together psychology, therapy, coaching,
-            leadership and cross-cultural intelligence in one coherent approach.
-            We work internationally, in strict confidence, with people who are
-            ready to look at their life as a whole.
+            {t("Integral Values brings together psychology, therapy, coaching, leadership and cross-cultural intelligence in one coherent approach. We work internationally, in strict confidence, with people who are ready to look at their life as a whole.")}
           </p>
         </div>
       </section>
 
-      <Section muted eyebrow="The Integral Journey" title="Five movements, one direction">
-        <ol className="relative space-y-4 pl-10">
+      <Section muted eyebrow={t("The Integral Journey")} title={t("Five movements, one direction")}>
+        <ol className="relative space-y-4 ps-10">
           <span
             aria-hidden
-            className="absolute left-[0.68rem] top-4 bottom-4 w-px bg-border"
+            className="absolute start-[0.68rem] top-4 bottom-4 w-px bg-border"
           />
           {JOURNEY.map((j) => (
             <li key={j.name} className="relative">
               <span
                 aria-hidden
-                className="absolute -left-10 top-7 h-3.5 w-3.5 rounded-full border border-primary bg-background"
+                className="absolute -start-10 top-7 h-3.5 w-3.5 rounded-full border border-primary bg-background"
               />
               <Link
                 to={j.to}
                 className="group block rounded-[1.5rem] px-6 py-6 transition-colors hover:bg-background/70 sm:flex sm:items-baseline sm:gap-10"
               >
                 <span className="block min-w-56">
-                  <span className="eyebrow block">{j.step}</span>
+                  <span className="eyebrow block">{t(j.step)}</span>
                   <span className="mt-2 block font-serif text-2xl text-ink">
-                    {j.name}
+                    {t(j.name)}
                   </span>
                 </span>
                 <span className="mt-3 block text-sm leading-relaxed text-muted-foreground sm:mt-0">
-                  {j.body}
+                  {t(j.body)}
                 </span>
               </Link>
             </li>
@@ -262,13 +262,13 @@ function HomePage() {
 
       <Section
         muted
-        eyebrow="The 4C Framework"
-        title="Body. Brain. Emotion. Consciousness."
+        eyebrow={t("The 4C Framework")}
+        title={t("Body. Brain. Emotion. Consciousness.")}
       >
         <FourCFramework />
       </Section>
 
-      <Section eyebrow="Our Values" title="I.N.T.E.G.R.A.L.">
+      <Section eyebrow={t("Our Values")} title="I.N.T.E.G.R.A.L.">
         <IntegralValues />
       </Section>
 
@@ -277,7 +277,7 @@ function HomePage() {
           <figure className="overflow-hidden rounded-[2rem] bg-background">
             <img
               src="/Home-Founder.png"
-              alt="Tassadit Cherfaoui, founder of Integral Values"
+              alt={t("Tassadit Cherfaoui, founder of Integral Values")}
               width={1200}
               height={1500}
               loading="lazy"
@@ -286,13 +286,10 @@ function HomePage() {
           </figure>
           <div>
             <p className="font-serif text-2xl leading-snug text-ink sm:text-3xl">
-              A life dedicated to helping people become the best version of
-              themselves — thriving, flourishing, and at home in who they are.
+              {t("A life dedicated to helping people become the best version of themselves — thriving, flourishing, and at home in who they are.")}
             </p>
             <p className="mt-8 max-w-lg text-sm leading-relaxed text-muted-foreground">
-              Clinical practice, coaching, leadership and cross-cultural work
-              brought together through one principle: never reduce a person to
-              a single role, symptom or story.
+              {t("Clinical practice, coaching, leadership and cross-cultural work brought together through one principle: never reduce a person to a single role, symptom or story.")}
             </p>
             <FounderSignature className="mt-10" />
           </div>
@@ -301,9 +298,9 @@ function HomePage() {
 
       <section className="mx-auto max-w-3xl px-6 py-24 text-center lg:px-10">
         <p className="font-serif text-2xl italic leading-relaxed text-ink/80 sm:text-3xl">
-          Your privacy matters. Your trust is our greatest responsibility.
+          {t("Your privacy matters. Your trust is our greatest responsibility.")}
         </p>
-        <BookButton className="mt-10" />
+        <BookButton label={t("Book a Consultation")} className="mt-10" />
       </section>
     </SiteLayout>
   );

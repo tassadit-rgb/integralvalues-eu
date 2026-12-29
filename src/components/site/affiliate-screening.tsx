@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useApplicationCopy } from "@/lib/apply-copy";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
@@ -107,6 +108,7 @@ export function AffiliateScreening({
   track?: ScreeningTrack;
   onComplete: (answers: ScreeningAnswers, outcome: ScreeningOutcome) => void;
 }) {
+  const { t, locale } = useApplicationCopy();
   const [answers, setAnswers] = useState<ScreeningAnswers>({});
   const [showError, setShowError] = useState(false);
   const [result, setResult] = useState<ScreeningOutcome | null>(null);
@@ -128,17 +130,13 @@ export function AffiliateScreening({
     return (
       <div className="iv-subpanel p-5 sm:p-6">
         <h3 className="font-serif text-2xl text-ink">
-          Affiliation is not open to you yet.
+          {t("Affiliation is not open to you yet.")}
         </h3>
         <p className="mt-3 max-w-2xl text-sm leading-relaxed text-muted-foreground">
-          Based on your answers, one or more core conditions — recognised
-          qualification, independent practice, insurance, supervision rhythm,
-          solidarity clause or the ethics charter — are not met at this stage.
-          You are welcome to begin with the supervision path and apply for
-          affiliation once those conditions are in place.
+          {t("Based on your answers, one or more core conditions — recognised qualification, independent practice, insurance, supervision rhythm, solidarity clause or the ethics charter — are not met at this stage. You are welcome to begin with the supervision path and apply for affiliation once those conditions are in place.")}
         </p>
         <Button variant="outline" className="mt-6" onClick={() => setResult(null)}>
-          Review my answers
+          {t("Review my answers")}
         </Button>
       </div>
     );
@@ -148,24 +146,24 @@ export function AffiliateScreening({
     return (
       <div className="iv-subpanel p-5 sm:p-6">
         <p className="iv-kicker iv-kicker-dark">
-          Screening complete
+          {t("Screening complete")}
         </p>
         <h3 className="mt-2 font-serif text-2xl text-ink">
-          {track==="om" ? "Ready for individual review." : result === "eligible"
+          {t(track==="om" ? "Ready for individual review." : result === "eligible"
             ? "You meet the self-reported preselection criteria."
-            : "You may apply — a few points need discussion."}
+            : "You may apply — a few points need discussion.")}
         </h3>
         <p className="mt-3 max-w-2xl text-sm leading-relaxed text-muted-foreground">
-          {track==="om" ? "Complete your professional profile and referees. Your expertise and fit will be reviewed individually; this is not acceptance or verification." : result === "eligible"
+          {t(track==="om" ? "Complete your professional profile and referees. Your expertise and fit will be reviewed individually; this is not acceptance or verification." : result === "eligible"
             ? "You can now complete the application form. Your screening answers are attached to your file for review; your qualifications are not yet verified."
-            : "Your profile is ready for review. The team can discuss the points you flagged."}
+            : "Your profile is ready for review. The team can discuss the points you flagged.")}
         </p>
         <div className="mt-6 flex flex-wrap gap-4">
           <Button className="iv-action" onClick={() => onComplete(answers, result)}>
-            Continue to the application
+            {t("Continue to the application")}
           </Button>
           <Button variant="outline" onClick={() => setResult(null)}>
-            Review my answers
+            {t("Review my answers")}
           </Button>
         </div>
       </div>
@@ -175,23 +173,24 @@ export function AffiliateScreening({
   return (
     <form onSubmit={submit} className="space-y-5">
       <p className="max-w-2xl text-sm leading-relaxed text-muted-foreground">
-        {track==="om"?"Six short questions about your expertise and contribution to OM Academy. No clinical-practice requirements apply to this education track.":"Six short questions, about two minutes. Choose the answer that best reflects your practice."}
+        {t(track==="om"?"Six short questions about your expertise and contribution to OM Academy. No clinical-practice requirements apply to this education track.":"Six short questions, about two minutes. Choose the answer that best reflects your practice.")}
       </p>
 
-      <p className="iv-kicker iv-kicker-dark" role="status">{Object.keys(answers).length} of {questions.length} answered</p>
+      <p className="iv-kicker iv-kicker-dark" role="status">{t("{n} of {total} answered",{n:Object.keys(answers).length,total:questions.length})}</p>
       {questions.map((q, i) => (
         <fieldset key={q.id} className="iv-subpanel p-4 sm:p-5">
-          <legend className="sr-only">{q.question}</legend>
+          <legend className="sr-only">{t(q.question)}</legend>
           <p className="text-xs uppercase tracking-[0.14em] text-muted-foreground">
-            Question {i + 1} of {questions.length}
+            {t("Question {n} of {total}",{n:i+1,total:questions.length})}
           </p>
-          <p className="mt-2 text-base font-semibold">{q.question}</p>
+          <p className="mt-2 text-base font-semibold">{t(q.question)}</p>
           {q.help && (
             <p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted-foreground">
-              {q.help}
+              {t(q.help)}
             </p>
           )}
           <RadioGroup
+            dir={locale==="ar"?"rtl":"ltr"}
             className="mt-3 grid gap-2"
             value={answers[q.id] ?? ""}
             onValueChange={(v) => setAnswers((prev) => ({ ...prev, [q.id]: v }))}
@@ -203,7 +202,7 @@ export function AffiliateScreening({
                   htmlFor={`${q.id}-${o.value}`}
                   className="flex flex-1 cursor-pointer items-center py-3 text-sm font-medium"
                 >
-                  {o.label}
+                  {t(o.label)}
                 </Label>
               </div>
             ))}
@@ -213,12 +212,12 @@ export function AffiliateScreening({
 
       {showError && (
         <p className="text-xs text-primary">
-          Please answer every question before continuing.
+          {t("Please answer every question before continuing.")}
         </p>
       )}
 
       <Button type="submit" size="lg" className="iv-action">
-        See my screening result
+        {t("See my screening result")}
       </Button>
     </form>
   );
