@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useHomeCopy } from "@/lib/home-copy";
 
 const DIMENSIONS = [
   {
@@ -32,6 +33,7 @@ const DIMENSIONS = [
 ] as const;
 
 export function FourCFramework() {
+  const t = useHomeCopy();
   const [active, setActive] = useState(0);
   const current = DIMENSIONS[active]!;
 
@@ -66,23 +68,23 @@ export function FourCFramework() {
             >
               {String(i + 1).padStart(2, "0")}
             </span>
-            <span className="mt-1 font-serif text-base text-ink">{d.key}</span>
+            <span className="mt-1 font-serif text-base text-ink">{t(d.key)}</span>
           </button>
         ))}
       </div>
 
       <div className="min-h-[13rem]">
         <p className="eyebrow" style={{ color: current.color }}>
-          {current.words}
+          {t(current.words)}
         </p>
         <h3 className="mt-4 font-serif text-3xl text-ink sm:text-4xl">
-          {current.key}
+          {t(current.key)}
         </h3>
         <p className="mt-5 max-w-md text-base leading-relaxed text-muted-foreground">
-          {current.body}
+          {t(current.body)}
         </p>
         <p className="mt-8 text-xs uppercase tracking-[0.18em] text-muted-foreground">
-          Select a circle to read each dimension
+          {t("Select a circle to read each dimension")}
         </p>
       </div>
     </div>
