@@ -20,31 +20,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22.22.0'
-      - name: Resolve targeted framework and build-tool updates (no dependency scripts)
-        shell: bash
-        run: |
-          npm view @tanstack/react-start@1.170.3 dependencies peerDependencies engines --json > /tmp/iv-start-meta.json
-          npm view vite@8.4.6 engines peerDependencies --json > /tmp/iv-vite-meta.json
-          CORE="$(node -p 'require("/tmp/iv-start-meta.json").dependencies["@tanstack/start-plugin-core"]')"
-          npm view "@tanstack/start-plugin-core@$CORE" dependencies --json > /tmp/iv-core-meta.json
-          cat /tmp/iv-start-meta.json /tmp/iv-vite-meta.json /tmp/iv-core-meta.json
-          node <<'NODE'
-          const fs=require("node:fs");
-          const p=JSON.parse(fs.readFileSync("package.json")), meta=JSON.parse(fs.readFileSync("/tmp/iv-start-meta.json"));
-          p.dependencies["@tanstack/react-start"]="1.170.3";
-          const router=meta.dependencies?.["@tanstack/react-router"] || meta.peerDependencies?.["@tanstack/react-router"];
-          if(router){if(!/^\d+\.\d+\.\d+$/.test(router))throw Error("Non-exact router metadata: "+router);p.dependencies["@tanstack/react-router"]=router;}
-          const plugin=JSON.parse(fs.readFileSync("/tmp/iv-core-meta.json"))["@tanstack/router-plugin"];
-          if(plugin){if(!/^\d+\.\d+\.\d+$/.test(plugin))throw Error("Non-exact plugin metadata: "+plugin);p.dependencies["@tanstack/router-plugin"]=plugin;}
-          else throw Error("No matching router-plugin version declared by patched Start core");
-          p.devDependencies.vite="8.4.6";
-          fs.writeFileSync("package.json",JSON.stringify(p,null,2)+"\n");
-          NODE
-          npm install --package-lock-only --ignore-scripts --no-audit --no-fund
-          mkdir -p /tmp/iv-candidate
-          cp package.json package-lock.json /tmp/iv-candidate/
-          node -e 'const p=require("./package-lock.json");for(const n of ["@tanstack/react-start","@tanstack/react-router","@tanstack/router-plugin","@tanstack/start-server-core","vite"])console.log("RESOLVED",n,p.packages["node_modules/"+n]?.version)'
-      - name: Audit exact candidate lock (no dependency scripts)
+      - name: Audit exact committed public lock (no dependency scripts)
         shell: bash
         run: |
           mkdir -p /tmp/iv-npm-audit
@@ -64,14 +40,6 @@ jobs:
             if(r.error || !r.metadata?.vulnerabilities)process.exitCode=2;
           }
           NODE
-      - name: Retain proposed exact dependencies
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: iv-candidate-dependencies
-          path: /tmp/iv-candidate/
-          retention-days: 7
-          if-no-files-found: warn
       - name: Retain audit reports
         if: always()
         uses: actions/upload-artifact@v4
