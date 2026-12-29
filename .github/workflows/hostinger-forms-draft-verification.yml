@@ -40,12 +40,11 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22.22.0'
-      - name: Resolve narrow Zod and retired-email cleanup lock
+      - name: Install exact audited cleanup lock
         shell: bash
         run: |
           if git grep -l -E "@react-email/(components|render)|email-templates" -- src; then echo "Active email template reference remains"; exit 1; fi
           if git grep -l -F ".inputValidator(" -- src; then echo "Removed TanStack API remains"; exit 1; fi
-          npm install --package-lock-only --ignore-scripts --no-audit --no-fund
           mkdir -p /tmp/iv-cleanup-dependencies
           cp package.json package-lock.json /tmp/iv-cleanup-dependencies/
           sha256sum package-lock.json
@@ -95,7 +94,7 @@ jobs:
           path: /tmp/iv-executive-preview/
           retention-days: 7
           if-no-files-found: warn
-      - name: Audit exact proposed cleanup lock (full and production dependency groups)
+      - name: Audit exact committed cleanup lock (full and production dependency groups)
         if: always() && hashFiles('package-lock.json') != ''
         shell: bash
         run: |
@@ -108,6 +107,7 @@ jobs:
             console.log("AUDIT "+kind+" "+JSON.stringify(r.metadata?.vulnerabilities||r.error||{}));
             for(const [name,v] of Object.entries(r.vulnerabilities||{})) console.log("AUDIT_FINDING "+kind+" "+name+" "+v.severity);
             if(r.error||!r.metadata?.vulnerabilities)process.exitCode=2;
+            if(kind==="runtime"&&(r.metadata?.vulnerabilities?.critical||r.metadata?.vulnerabilities?.high)) process.exitCode=3;
           }
           NODE
       - name: Retain tested exact cleanup lock and audit
