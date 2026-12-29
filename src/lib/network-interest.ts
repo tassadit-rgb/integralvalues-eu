@@ -7,10 +7,20 @@ export const NETWORK_LABELS:Record<NetworkInterest,{en:string;fr:string}> = {
 };
 export const APPLICATION_CONSENT_VERSION = "2026-12-29-network-intake-v1";
 export const NETWORK_INTEREST_KEY = "network_interest";
+export const NETWORK_SOURCES = ["iv","om","direct"] as const;
+export type NetworkSource = typeof NETWORK_SOURCES[number];
+export const NETWORK_SOURCE_KEY = "network_source";
+export const SOURCE_LABELS:Record<NetworkSource,string> = {iv:"Integral Values campaign",om:"OM Academy campaign",direct:"Direct / unspecified entry"};
+export function parseNetworkSource(value:unknown):NetworkSource|null {
+  return typeof value==="string" && (NETWORK_SOURCES as readonly string[]).includes(value) ? value as NetworkSource : null;
+}
+export function campaignSource(source:unknown,network:unknown):NetworkSource {
+  return parseNetworkSource(source) ?? (network==="iv" || network==="om" ? network : "direct");
+}
 export function parseNetworkInterest(value:unknown):NetworkInterest|null {
   return typeof value==="string" && (NETWORK_INTERESTS as readonly string[]).includes(value) ? value as NetworkInterest : null;
 }
 export function applicationNetwork(screening:Record<string,string>) {
-  const { [NETWORK_INTEREST_KEY]:candidate, ...answers } = screening;
-  return {networkInterest:parseNetworkInterest(candidate),answers};
+  const { [NETWORK_INTEREST_KEY]:candidate, [NETWORK_SOURCE_KEY]:source, ...answers } = screening;
+  return {networkInterest:parseNetworkInterest(candidate),networkSource:parseNetworkSource(source),answers};
 }

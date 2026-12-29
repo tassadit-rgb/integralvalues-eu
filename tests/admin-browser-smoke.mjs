@@ -134,14 +134,22 @@ try{
   stage="Fresh referral navigation via both CTAs";
   const recipientContext=await browser.newContext({ignoreHTTPSErrors:true,viewport:{width:390,height:844}});
   const recipient=await recipientContext.newPage();
+  await recipient.goto(origin+"/apply");
+  await recipient.locator("#apply_email").fill("ci-required-network@example.test");
+  await recipient.locator("#consent_start").click();
+  await recipient.getByRole("button",{name:"Create my secure link",exact:true}).click();
+  await recipient.getByText("Please choose a network.",{exact:true}).waitFor();
   await recipient.goto(referralUrl);
   const referredCtas=recipient.getByRole("link",{name:"Start my application",exact:true});
   assert.equal(await referredCtas.count(),2);
   for(const item of await referredCtas.all())assert.equal(await item.getAttribute("href"),"/apply?ref="+knownCode);
+  const campaignUrl=referralUrl+"&network=iv";
+  await recipient.goto(campaignUrl);
+  for(const item of await referredCtas.all())assert.equal(await item.getAttribute("href"),"/apply?ref="+knownCode+"&network=iv");
   await referredCtas.last().click();
   await recipient.getByRole("heading",{name:"Your application",exact:true}).waitFor();
   assert.equal(new URL(recipient.url()).searchParams.get("ref"),knownCode);
-  await recipient.goto(referralUrl);
+  await recipient.goto(campaignUrl);
   await referredCtas.first().click();
   await recipient.getByRole("heading",{name:"Your application",exact:true}).waitFor();
   assert.equal(new URL(recipient.url()).searchParams.get("ref"),knownCode);
@@ -151,16 +159,14 @@ try{
   await recipient.screenshot({path:"/tmp/iv-executive-preview/04-apply-desktop.png",animations:"disabled",fullPage:true});
   await recipient.locator("#apply_email").fill("ci-executive@example.test");
   await recipient.locator("#consent_start").click();
-  await recipient.getByRole("button",{name:"Create my secure link",exact:true}).click();
-  await recipient.getByText("Please choose a network.",{exact:true}).waitFor();
-  await recipient.locator("#network-start-iv").click();
-  assert.equal(await recipient.locator("#network-start-iv").getAttribute("data-state"),"checked");
+  await recipient.locator("#network-start-iv[data-state=checked]").waitFor();
   await recipient.locator("#network-start-both").click();
   await recipient.getByRole("button",{name:"Create my secure link",exact:true}).click();
   await recipient.getByRole("button",{name:"Open secure link",exact:true}).waitFor();
   const secureLink=await recipient.locator("p").filter({hasText:/\/apply\?token=/}).textContent();
   assert.equal(new URL(secureLink).searchParams.get("ref"),knownCode);
   assert.equal(new URL(secureLink).searchParams.get("network"),"both");
+  assert.equal(new URL(secureLink).searchParams.get("source"),"iv");
   stage="Open copied private application link in fresh browser";
   const copiedContext=await browser.newContext({ignoreHTTPSErrors:true,viewport:{width:1440,height:1000}});
   const applicationPage=await copiedContext.newPage();
@@ -185,7 +191,8 @@ try{
   assert.equal((typeof submitted[0].referees==="string"?JSON.parse(submitted[0].referees):submitted[0].referees).length,3);
   const storedScreening=typeof submitted[0].screening==="string"?JSON.parse(submitted[0].screening):submitted[0].screening;
   assert.equal(storedScreening.network_interest,"both");
-  assert.equal(Object.keys(storedScreening).filter(key=>key!=="network_interest").length,6);
+  assert.equal(storedScreening.network_source,"iv");
+  assert.equal(Object.keys(storedScreening).filter(key=>!["network_interest","network_source"].includes(key)).length,6);
   assert.equal(submitted[0].consent_version,"2026-12-29-network-intake-v1");
   stage="Executive status lookup";
   await applicationPage.getByRole("link",{name:"Track my application",exact:true}).click();
@@ -227,7 +234,8 @@ try{
   await forged.getByRole("heading",{name:"Application submitted",exact:true}).waitFor();
   const [unregistered]=await conn.execute("SELECT referral_code,screening FROM iv_affiliate_applications WHERE email=? AND brand='integral-values'",["ci-unregistered-ref@example.test"]);
   assert.equal(unregistered.length,1);assert.equal(unregistered[0].referral_code,null);
-  assert.equal((typeof unregistered[0].screening==="string"?JSON.parse(unregistered[0].screening):unregistered[0].screening).network_interest,"om");
+  const omScreening=typeof unregistered[0].screening==="string"?JSON.parse(unregistered[0].screening):unregistered[0].screening;
+  assert.equal(omScreening.network_interest,"om");assert.equal(omScreening.network_source,"om");
   await forgedContext.close();
   console.log("Unregistered code cannot claim attribution; valid application still saved");
   stage="Shared intake interest labels visible only in authenticated dashboard";
@@ -237,15 +245,16 @@ try{
   await page.locator("#admin-email").fill(adminEmail);
   await page.locator("#admin-password").fill(password);
   await page.getByRole("button",{name:"Sign in",exact:true}).click();
-  for(const [name,label] of [["CI Applicant Fixture","Not specified (earlier application)"],["CI Executive Fixture","Both networks"],["CI Unregistered Referral","OM Academy"]]){
+  for(const [name,label,source] of [["CI Applicant Fixture","Not specified (earlier application)","Not recorded (earlier application)"],["CI Executive Fixture","Both networks","Integral Values campaign"],["CI Unregistered Referral","OM Academy","OM Academy campaign"]]){
     const card=page.locator("article").filter({has:page.getByRole("heading",{name,exact:true})});
     await card.getByTestId("network-interest").waitFor();
     assert.equal((await card.getByTestId("network-interest").textContent()).trim(),label);
+    assert.equal((await card.getByTestId("network-source").textContent()).trim(),source);
     assert.equal(await card.getByText("network_interest",{exact:true}).count(),0);
   }
   await page.getByRole("button",{name:"Sign out",exact:true}).click();
   await page.getByRole("heading",{name:"Administrator sign in"}).waitFor();
-  console.log("Shared intake: required explicit interest, IV selectable, both persists cross-browser, OM direct link persists, admin labels and legacy fallback verified");
+  console.log("Shared intake: IV and OM campaign attribution separated from editable interest, cross-browser choice, admin labels and legacy fallback verified");
   stage="Contact validation short inquiry";
   await applicationPage.goto(origin+"/contact");
   await applicationPage.locator("#first").fill("CI");await applicationPage.locator("#last").fill("Contact");

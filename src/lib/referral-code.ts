@@ -4,7 +4,10 @@ export function normalizeReferralCode(value:unknown):string|null {
   const code=value.trim().toUpperCase();
   return /^REF-[A-F0-9]{16}$/.test(code)?code:null;
 }
-export function referralApplyHref(value:unknown):string {
-  const code=normalizeReferralCode(value);
-  return code ? "/apply?ref="+encodeURIComponent(code) : "/apply";
+export function referralApplyHref(value:unknown,networkValue?:unknown):string {
+  const code=normalizeReferralCode(value),network=networkValue==="iv"||networkValue==="om"||networkValue==="both"?networkValue:null;
+  const query=new URLSearchParams();
+  if(code)query.set("ref",code);
+  if(network)query.set("network",network);
+  return query.size ? "/apply?"+query.toString() : "/apply";
 }

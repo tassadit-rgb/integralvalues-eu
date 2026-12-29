@@ -6,7 +6,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { SiteLayout } from "@/components/site/site-layout";
 import { ArrowLeft, ArrowRight, ShieldCheck, CheckCircle2 } from "lucide-react";
 import { normalizeReferralCode } from "@/lib/referral-code";
-import { NETWORK_INTERESTS, NETWORK_LABELS, parseNetworkInterest, type NetworkInterest } from "@/lib/network-interest";
+import { NETWORK_INTERESTS, NETWORK_LABELS, parseNetworkInterest, campaignSource, type NetworkInterest, type NetworkSource } from "@/lib/network-interest";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -140,7 +140,7 @@ function PrivacyNotice() {
         </li>
         <li>
           <span className="text-ink">Purpose.</span> Your details, screening
-          answers, network preference and referee contacts are used only to assess your application
+          answers, network preference, campaign entry (if specified) and referee contacts are used only to assess and route your application
           to the selected associate network(s) through the shared Integral Values intake. This choice is not consent to marketing.
         </li>
         <li>
@@ -227,6 +227,7 @@ function ApplyPage() {
   const [busy, setBusy] = useState(false);
   const [referral, setReferral] = useState<string | null>(null);
   const [networkInterest,setNetworkInterest]=useState<NetworkInterest|null>(null);
+  const [networkSource,setNetworkSource]=useState<NetworkSource>("direct");
   const [networkError,setNetworkError]=useState<string|undefined>();
   const [screening, setScreening] = useState<{
     answers: ScreeningAnswers;
@@ -249,9 +250,9 @@ function ApplyPage() {
   const confirmLink = useMemo(
     () =>
       token && typeof window !== "undefined"
-        ? `${window.location.origin}/apply?${new URLSearchParams({token,...(referral?{ref:referral}:{}),...(networkInterest?{network:networkInterest}:{})})}`
+        ? `${window.location.origin}/apply?${new URLSearchParams({token,...(referral?{ref:referral}:{}),...(networkInterest?{network:networkInterest}:{}),source:networkSource})}`
         : null,
-    [token,referral,networkInterest],
+    [token,referral,networkInterest,networkSource],
   );
 
   useEffect(() => {
@@ -260,6 +261,7 @@ function ApplyPage() {
     // The private bearer link carries it forward if opened on another browser.
     setReferral(normalizeReferralCode(url.searchParams.get("ref")));
     setNetworkInterest(parseNetworkInterest(url.searchParams.get("network")));
+    setNetworkSource(campaignSource(url.searchParams.get("source"),url.searchParams.get("network")));
 
     const urlToken = url.searchParams.get("token");
     if (!urlToken) return;
@@ -355,6 +357,7 @@ function ApplyPage() {
           message: parsedDetails.data.message || null,
           referral_code: referral,
           network_interest:networkInterest,
+          network_source:networkSource,
           screening: screening.answers,
           consent: { processing: true, referees: true, accuracy: true },
           screening_outcome: screening.outcome,

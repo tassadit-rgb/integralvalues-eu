@@ -10,6 +10,7 @@ import {
 } from "@/components/ui/accordion";
 import humanAffiliate from "@/assets/human-affiliate.jpg";
 import { normalizeReferralCode, referralApplyHref } from "@/lib/referral-code";
+import { parseNetworkInterest } from "@/lib/network-interest";
 
 export const Route = createFileRoute("/affiliate")({
   head: () => ({
@@ -63,7 +64,8 @@ function AffiliatePage() {
   // the public landing page, otherwise only the child's head is applied.
   const showingStatus = useRouterState({select: state => state.matches.some(match => match.routeId === "/affiliate/status")});
   const referral = useRouterState({select: state => normalizeReferralCode((state.location.search as {ref?:unknown}).ref)});
-  const applyHref = referralApplyHref(referral);
+  const network = useRouterState({select: state => parseNetworkInterest((state.location.search as {network?:unknown}).network)});
+  const applyHref = referralApplyHref(referral,network);
   if (showingStatus) return <Outlet />;
   return (
     <SiteLayout focused>
