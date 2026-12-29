@@ -152,9 +152,15 @@ try{
   await recipient.locator("#apply_email").fill("ci-executive@example.test");
   await recipient.locator("#consent_start").click();
   await recipient.getByRole("button",{name:"Create my secure link",exact:true}).click();
+  await recipient.getByText("Please choose a network.",{exact:true}).waitFor();
+  await recipient.locator("#network-start-iv").click();
+  assert.equal(await recipient.locator("#network-start-iv").getAttribute("data-state"),"checked");
+  await recipient.locator("#network-start-both").click();
+  await recipient.getByRole("button",{name:"Create my secure link",exact:true}).click();
   await recipient.getByRole("button",{name:"Open secure link",exact:true}).waitFor();
   const secureLink=await recipient.locator("p").filter({hasText:/\/apply\?token=/}).textContent();
   assert.equal(new URL(secureLink).searchParams.get("ref"),knownCode);
+  assert.equal(new URL(secureLink).searchParams.get("network"),"both");
   stage="Open copied private application link in fresh browser";
   const copiedContext=await browser.newContext({ignoreHTTPSErrors:true,viewport:{width:1440,height:1000}});
   const applicationPage=await copiedContext.newPage();
@@ -168,15 +174,19 @@ try{
   await applicationPage.getByText("You meet the affiliation criteria.",{exact:true}).waitFor();
   await applicationPage.getByRole("button",{name:"Continue to the application",exact:true}).click();
   stage="Executive profile, referees and consent";
+  assert.equal(await applicationPage.locator("#network-final-both").getAttribute("data-state"),"checked");
   for(const [key,value] of Object.entries({full_name:"CI Executive Fixture",country:"France",profession:"Coach",fields:"Leadership",credentials:"Certified coaching and practice experience"})){await applicationPage.locator("#"+key).fill(value);}
   for(let i=0;i<3;i++){for(const [key,value] of Object.entries({name:"Fictional Referee "+i,email:"referee"+i+"@example.test",relationship:"Colleague"})){await applicationPage.locator("#referee_"+i+"_"+key).fill(value);}}
   for(const id of ["consent_processing","consent_referees","consent_accuracy"])await applicationPage.locator("#"+id).click();
   await applicationPage.getByRole("button",{name:"Submit application",exact:true}).click();
   await applicationPage.getByRole("heading",{name:"Application submitted",exact:true}).waitFor();
-  const [submitted]=await conn.execute("SELECT reference_code,status,referees,screening,referral_code FROM iv_affiliate_applications WHERE email=? AND brand='integral-values'",["ci-executive@example.test"]);
+  const [submitted]=await conn.execute("SELECT reference_code,status,referees,screening,referral_code,consent_version FROM iv_affiliate_applications WHERE email=? AND brand='integral-values'",["ci-executive@example.test"]);
   assert.equal(submitted.length,1);assert.equal(submitted[0].status,"new");assert.equal(submitted[0].referral_code,knownCode);
   assert.equal((typeof submitted[0].referees==="string"?JSON.parse(submitted[0].referees):submitted[0].referees).length,3);
-  assert.equal(Object.keys(typeof submitted[0].screening==="string"?JSON.parse(submitted[0].screening):submitted[0].screening).length,6);
+  const storedScreening=typeof submitted[0].screening==="string"?JSON.parse(submitted[0].screening):submitted[0].screening;
+  assert.equal(storedScreening.network_interest,"both");
+  assert.equal(Object.keys(storedScreening).filter(key=>key!=="network_interest").length,6);
+  assert.equal(submitted[0].consent_version,"2026-12-29-network-intake-v1");
   stage="Executive status lookup";
   await applicationPage.getByRole("link",{name:"Track my application",exact:true}).click();
   await applicationPage.getByRole("heading",{name:"Check your application status",exact:true}).waitFor();
@@ -199,7 +209,8 @@ try{
   const forged=await forgedContext.newPage();
   const fakeCode="REF-"+randomBytes(8).toString("hex").toUpperCase();
   assert.notEqual(fakeCode,knownCode);
-  await forged.goto(origin+"/apply?ref="+fakeCode);
+  await forged.goto(origin+"/apply?network=om&ref="+fakeCode);
+  await forged.locator("#network-start-om[data-state=checked]").waitFor();
   await forged.locator("#apply_email").fill("ci-unregistered-ref@example.test");
   await forged.locator("#consent_start").click();
   await forged.getByRole("button",{name:"Create my secure link",exact:true}).click();
@@ -208,15 +219,33 @@ try{
   for(const key of ["qualification-licensed","experience-3_plus","insurance-yes","supervision-yes","solidarity-yes","ethics-yes"])await forged.locator("#"+key).click();
   await forged.getByRole("button",{name:"See my screening result",exact:true}).click();
   await forged.getByRole("button",{name:"Continue to the application",exact:true}).click();
+  await forged.locator("#network-final-om[data-state=checked]").waitFor();
   for(const [key,value] of Object.entries({full_name:"CI Unregistered Referral",country:"France",profession:"Coach",fields:"Leadership",credentials:"Certified coaching and practice experience"}))await forged.locator("#"+key).fill(value);
   for(let i=0;i<3;i++){for(const [key,value] of Object.entries({name:"Fictional Referee "+i,email:"referee"+i+"@example.test",relationship:"Colleague"}))await forged.locator("#referee_"+i+"_"+key).fill(value);}
   for(const id of ["consent_processing","consent_referees","consent_accuracy"])await forged.locator("#"+id).click();
   await forged.getByRole("button",{name:"Submit application",exact:true}).click();
   await forged.getByRole("heading",{name:"Application submitted",exact:true}).waitFor();
-  const [unregistered]=await conn.execute("SELECT referral_code FROM iv_affiliate_applications WHERE email=? AND brand='integral-values'",["ci-unregistered-ref@example.test"]);
+  const [unregistered]=await conn.execute("SELECT referral_code,screening FROM iv_affiliate_applications WHERE email=? AND brand='integral-values'",["ci-unregistered-ref@example.test"]);
   assert.equal(unregistered.length,1);assert.equal(unregistered[0].referral_code,null);
+  assert.equal((typeof unregistered[0].screening==="string"?JSON.parse(unregistered[0].screening):unregistered[0].screening).network_interest,"om");
   await forgedContext.close();
   console.log("Unregistered code cannot claim attribution; valid application still saved");
+  stage="Shared intake interest labels visible only in authenticated dashboard";
+  await page.setViewportSize({width:1440,height:1000});
+  await page.goto(origin+"/admin/applications");
+  await page.getByRole("heading",{name:"Administrator sign in"}).waitFor();
+  await page.locator("#admin-email").fill(adminEmail);
+  await page.locator("#admin-password").fill(password);
+  await page.getByRole("button",{name:"Sign in",exact:true}).click();
+  for(const [name,label] of [["CI Applicant Fixture","Not specified (earlier application)"],["CI Executive Fixture","Both networks"],["CI Unregistered Referral","OM Academy"]]){
+    const card=page.locator("article").filter({has:page.getByRole("heading",{name,exact:true})});
+    await card.getByTestId("network-interest").waitFor();
+    assert.equal((await card.getByTestId("network-interest").textContent()).trim(),label);
+    assert.equal(await card.getByText("network_interest",{exact:true}).count(),0);
+  }
+  await page.getByRole("button",{name:"Sign out",exact:true}).click();
+  await page.getByRole("heading",{name:"Administrator sign in"}).waitFor();
+  console.log("Shared intake: required explicit interest, IV selectable, both persists cross-browser, OM direct link persists, admin labels and legacy fallback verified");
   stage="Contact validation short inquiry";
   await applicationPage.goto(origin+"/contact");
   await applicationPage.locator("#first").fill("CI");await applicationPage.locator("#last").fill("Contact");

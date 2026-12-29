@@ -6,6 +6,8 @@ import { useServerFn } from "@tanstack/react-start";
 import { SiteLayout } from "@/components/site/site-layout";
 import { ArrowLeft, ArrowRight, ShieldCheck, CheckCircle2 } from "lucide-react";
 import { normalizeReferralCode } from "@/lib/referral-code";
+import { NETWORK_INTERESTS, NETWORK_LABELS, parseNetworkInterest, type NetworkInterest } from "@/lib/network-interest";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
@@ -138,8 +140,8 @@ function PrivacyNotice() {
         </li>
         <li>
           <span className="text-ink">Purpose.</span> Your details, screening
-          answers and referee contacts are used only to assess your application
-          to the Associate Network.
+          answers, network preference and referee contacts are used only to assess your application
+          to the selected associate network(s) through the shared Integral Values intake. This choice is not consent to marketing.
         </li>
         <li>
           <span className="text-ink">Referees.</span> We contact your referees
@@ -199,6 +201,20 @@ function ConsentBox({
   );
 }
 
+function NetworkChoice({value,onChange,error,id}:{value:NetworkInterest|null;onChange:(interest:NetworkInterest)=>void;error?:string;id:string}) {
+  return <fieldset className="space-y-2">
+    <legend className="text-sm font-semibold">Which associate network interests you? / Quel réseau vous intéresse ?</legend>
+    <p className="text-xs iv-subtle">One application, one review. Choose the network or networks you would like to join.</p>
+    <RadioGroup value={value??""} onValueChange={v=>{const interest=parseNetworkInterest(v);if(interest)onChange(interest);}} aria-label="Network interest" aria-invalid={Boolean(error)} aria-describedby={error?id+"-error":undefined} className="grid gap-2 sm:grid-cols-3">
+      {NETWORK_INTERESTS.map(interest=><div key={interest} className={`iv-answer ${value===interest?"iv-answer-selected":""}`}>
+        <RadioGroupItem id={id+"-"+interest} value={interest}/>
+        <Label className="flex-1 cursor-pointer py-3 text-sm font-medium" htmlFor={id+"-"+interest}>{NETWORK_LABELS[interest].en}{interest==="both"&& <span className="block text-xs iv-subtle">{NETWORK_LABELS[interest].fr}</span>}</Label>
+      </div>)}
+    </RadioGroup>
+    {error&&<p id={id+"-error"} role="alert" className="text-xs text-primary">{error}</p>}
+  </fieldset>;
+}
+
 function ApplyPage() {
   const start = useServerFn(startApplication);
   const confirm = useServerFn(confirmApplication);
@@ -210,6 +226,8 @@ function ApplyPage() {
   const [token, setToken] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [referral, setReferral] = useState<string | null>(null);
+  const [networkInterest,setNetworkInterest]=useState<NetworkInterest|null>(null);
+  const [networkError,setNetworkError]=useState<string|undefined>();
   const [screening, setScreening] = useState<{
     answers: ScreeningAnswers;
     outcome: ScreeningOutcome;
@@ -231,9 +249,9 @@ function ApplyPage() {
   const confirmLink = useMemo(
     () =>
       token && typeof window !== "undefined"
-        ? `${window.location.origin}/apply?${new URLSearchParams({token,...(referral?{ref:referral}:{})})}`
+        ? `${window.location.origin}/apply?${new URLSearchParams({token,...(referral?{ref:referral}:{}),...(networkInterest?{network:networkInterest}:{})})}`
         : null,
-    [token,referral],
+    [token,referral,networkInterest],
   );
 
   useEffect(() => {
@@ -241,6 +259,7 @@ function ApplyPage() {
     // Referral belongs to this explicit URL, not a stale browser-wide value.
     // The private bearer link carries it forward if opened on another browser.
     setReferral(normalizeReferralCode(url.searchParams.get("ref")));
+    setNetworkInterest(parseNetworkInterest(url.searchParams.get("network")));
 
     const urlToken = url.searchParams.get("token");
     if (!urlToken) return;
@@ -260,9 +279,9 @@ function ApplyPage() {
         url.searchParams.delete("token");
         window.history.replaceState(window.history.state, "", url);
         setStep(2);
-        toast.success("Secure link verified — you can answer the questions now.");
+        toast.success("Private link opened — you can answer the questions now.");
       })
-      .catch(() => toast.error("We could not verify this secure link."))
+      .catch(() => toast.error("We could not open this private link."))
       .finally(() => setBusy(false));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -276,7 +295,8 @@ function ApplyPage() {
         ? null
         : "Please confirm you have read the privacy notice to continue",
     );
-    if (!parsed.success || !startConsent) return;
+    setNetworkError(networkInterest?undefined:"Please choose a network.");
+    if (!parsed.success || !startConsent || !networkInterest) return;
     setBusy(true);
     try {
       const res = await start({ data: { email: parsed.data, consent: true } });
@@ -292,6 +312,7 @@ function ApplyPage() {
   async function onSubmitAll(e: React.FormEvent) {
     e.preventDefault();
     const next: Record<string, string> = {};
+    if(!networkInterest) next.network_interest="Please choose a network.";
     const parsedDetails = detailsSchema.safeParse(details);
     if (!parsedDetails.success) {
       for (const issue of parsedDetails.error.issues) {
@@ -322,7 +343,7 @@ function ApplyPage() {
       toast.error("Please correct the highlighted fields.");
       return;
     }
-    if (!token || !screening) return;
+    if (!token || !screening || !networkInterest) return;
 
     setBusy(true);
     try {
@@ -333,6 +354,7 @@ function ApplyPage() {
           phone: parsedDetails.data.phone || null,
           message: parsedDetails.data.message || null,
           referral_code: referral,
+          network_interest:networkInterest,
           screening: screening.answers,
           consent: { processing: true, referees: true, accuracy: true },
           screening_outcome: screening.outcome,
@@ -372,7 +394,7 @@ function ApplyPage() {
           <div className="mb-6">
             <p className="iv-kicker iv-kicker-dark">Associate Network · {step < 4 ? `Step ${step+1} of 4` : "Complete"}</p>
             <h1 className="iv-display iv-display-small mt-2">Your application</h1>
-            <p className="mt-2 text-sm iv-subtle">A focused, private application. Six questions, professional profile and three referees.</p>
+            <p className="mt-2 text-sm iv-subtle">One private application for Integral Values and OM Academy. Six questions, professional profile and three referees.</p>
           </div>
           {step < 4 && <Steps current={Math.min(step, 3)} />}
           <section aria-label="Application form" className="iv-panel iv-form-panel p-5 sm:p-8">
@@ -396,6 +418,7 @@ function ApplyPage() {
                 onChange={(e) => setEmail(e.target.value)}
               />
             </Field>
+            <NetworkChoice id="network-start" value={networkInterest} onChange={v=>{setNetworkInterest(v);setNetworkError(undefined);}} error={networkError}/>
             <PrivacyNotice />
             <ConsentBox
               id="consent_start"
@@ -508,6 +531,7 @@ function ApplyPage() {
                 )}
               </p>
 
+              <NetworkChoice id="network-final" value={networkInterest} onChange={setNetworkInterest} error={errors.network_interest}/>
               <div className="grid gap-6 sm:grid-cols-2">
                 <Field id="full_name" label="Full name" error={errors["full_name"]}>
                   <Input
@@ -658,7 +682,7 @@ function ApplyPage() {
               >
                 I agree that Integral Values Psy &amp; Co may process the
                 information in this application for the purpose of assessing my
-                eligibility for the Associate Network.
+                eligibility for the selected associate network(s).
               </ConsentBox>
               <ConsentBox
                 id="consent_referees"

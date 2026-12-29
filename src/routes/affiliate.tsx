@@ -78,7 +78,7 @@ function AffiliatePage() {
                 <a href={applyHref} className="iv-action iv-action-light">Start my application <ArrowRight size={18}/></a>
                 <Link to="/affiliate/status" className="iv-text-link-light">Track your application status</Link>
               </div>
-              <p className="mt-5 text-sm text-white/70">Four steps · Six screening questions · Three professional referees</p>
+              <p className="mt-5 text-sm text-white/70">One application for Integral Values, OM Academy or both · Four steps</p>
             </div>
             <div className="hidden overflow-hidden rounded-2xl border border-white/15 lg:block">
               <img src={humanAffiliate} alt="Practitioners together in a bright modern atrium" className="h-64 w-full object-cover"/>

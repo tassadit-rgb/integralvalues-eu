@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
+import { NETWORK_LABELS } from "@/lib/network-interest";
 import { SiteLayout, PageHero, Section } from "@/components/site/site-layout";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -266,6 +267,10 @@ function ApplicationCard({
 
       <dl className="mt-6 grid gap-4 text-sm sm:grid-cols-2">
         <div>
+          <dt className="text-xs uppercase tracking-[0.14em] text-muted-foreground">Network interest</dt>
+            <dd className="text-ink" data-testid="network-interest">{row.network_interest?NETWORK_LABELS[row.network_interest].en:"Not specified (earlier application)"}</dd>
+          </div>
+          <div>
           <dt className="text-xs uppercase tracking-[0.14em] text-muted-foreground">
             Profession
           </dt>

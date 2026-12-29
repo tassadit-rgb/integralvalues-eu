@@ -1,5 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
+import { applicationNetwork, type NetworkInterest } from "./network-interest";
 
 export const APPLICATION_STAGES = [
   "new",
@@ -29,6 +30,7 @@ export type AdminApplication = {
   updated_at: string;
   screening_outcome: string;
   screening: Record<string,string>;
+  network_interest: NetworkInterest|null;
   referees: Array<{name:string;email:string;relationship:string}>;
 };
 
@@ -42,14 +44,15 @@ const updateSchema = z.object({
   status_note: z.string().trim().max(1000).nullable(),
 });
 
-type ApplicationDbRow = Omit<AdminApplication,"created_at"|"updated_at"|"screening"|"referees"> &
+type ApplicationDbRow = Omit<AdminApplication,"created_at"|"updated_at"|"screening"|"referees"|"network_interest"> &
   {created_at:Date;updated_at:Date;screening:unknown;referees:unknown};
 const appColumns = "id,reference_code,full_name,email,phone,country,profession,credentials,fields,message,referral_code,status,status_note,created_at,updated_at,screening_outcome,screening,referees";
 function serialize(row: ApplicationDbRow): AdminApplication {
   const decode=(value:unknown):unknown=>typeof value==="string" ? JSON.parse(value) : value;
-  const screening=z.record(z.string(),z.string()).parse(decode(row.screening));
+  const stored=z.record(z.string(),z.string()).parse(decode(row.screening));
+  const {networkInterest,answers:screening}=applicationNetwork(stored);
   const referees=z.array(z.object({name:z.string(),email:z.string(),relationship:z.string()})).parse(decode(row.referees));
-  return {...row,screening,referees,created_at:row.created_at.toISOString(),updated_at:row.updated_at.toISOString()};
+  return {...row,screening,network_interest:networkInterest,referees,created_at:row.created_at.toISOString(),updated_at:row.updated_at.toISOString()};
 }
 
 export const signInFormsAdmin = createServerFn({method:"POST"})
