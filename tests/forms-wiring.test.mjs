@@ -50,6 +50,10 @@ test("Wheel is an anonymous local-only reflection, not a stored clinical record"
   assert.match(wheel,/URL.createObjectURL\(blob\)/);
   assert.match(wheel,/Reset values/);
   assert.doesNotMatch(wheel,/supabase|localStorage|sessionStorage|indexedDB|fetch\(|XMLHttpRequest|sendBeacon|createServerFn|<form|<Textarea|useEffect\(/i);
+  const pdf=read("src/lib/wheel-local.ts");
+  assert.match(pdf,/application\/pdf/);
+  assert.match(pdf,/%PDF-1\.4/);
+  assert.doesNotMatch(pdf,/supabase|localStorage|sessionStorage|indexedDB|fetch\(|XMLHttpRequest|sendBeacon|createServerFn|useEffect\(/i);
   assert.doesNotMatch(read("sql/hostinger-forms.sql"),/wheel_of_life/);
 });
 

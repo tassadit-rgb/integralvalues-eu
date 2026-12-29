@@ -1,21 +1,21 @@
-name: IV local-only Wheel verification (no deploy)
+name: IV colorful Wheel and PDF verification (no deploy)
 
 on:
   push:
     branches:
-      - iv-local-wheel-draft-20261229
+      - iv-wheel-color-pdf-draft-20261229
   workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: iv-local-wheel-verification
+  group: iv-wheel-color-pdf-verification
   cancel-in-progress: true
 
 jobs:
   verify:
-    if: github.ref == 'refs/heads/iv-local-wheel-draft-20261229'
+    if: github.ref == 'refs/heads/iv-wheel-color-pdf-draft-20261229'
     runs-on: ubuntu-24.04
     timeout-minutes: 12
     services:
@@ -95,6 +95,49 @@ jobs:
         run: |
           export IV_FORMS_DB_CA="$(cat /tmp/iv-ci-mysql-ca.pem)"
           node tests/admin-browser-smoke.mjs
+      - name: Parse and render the browser-downloaded vector PDF
+        shell: bash
+        run: |
+          if ! command -v pdfinfo >/dev/null; then sudo apt-get update -qq && sudo apt-get install -y -qq poppler-utils; fi
+          pdf=/tmp/iv-executive-preview/10-wheel-sample.pdf
+          pdfinfo "$pdf" | grep -E '^Pages:[[:space:]]+1 and public-page design screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: iv-executive-design-preview
+          path: /tmp/iv-executive-preview/
+          retention-days: 7
+          if-no-files-found: warn
+      - name: Audit exact committed cleanup lock (full and production dependency groups)
+        if: always() && hashFiles('package-lock.json') != ''
+        shell: bash
+        run: |
+          npm audit --json --package-lock-only > /tmp/iv-cleanup-dependencies/audit-full.json || true
+          npm audit --json --package-lock-only --omit=dev > /tmp/iv-cleanup-dependencies/audit-runtime.json || true
+          node <<'NODE'
+          const fs=require("node:fs");
+          for(const kind of ["full","runtime"]){
+            const r=JSON.parse(fs.readFileSync("/tmp/iv-cleanup-dependencies/audit-"+kind+".json"));
+            console.log("AUDIT "+kind+" "+JSON.stringify(r.metadata?.vulnerabilities||r.error||{}));
+            for(const [name,v] of Object.entries(r.vulnerabilities||{})) console.log("AUDIT_FINDING "+kind+" "+name+" "+v.severity);
+            if(r.error||!r.metadata?.vulnerabilities)process.exitCode=2;
+            if(kind==="runtime"&&(r.metadata?.vulnerabilities?.critical||r.metadata?.vulnerabilities?.high)) process.exitCode=3;
+          }
+          NODE
+      - name: Retain tested exact cleanup lock and audit
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: iv-cleanup-dependencies
+          path: /tmp/iv-cleanup-dependencies/
+          retention-days: 7
+          if-no-files-found: warn
+
+          pdftotext -layout "$pdf" /tmp/wheel-scores.txt
+          grep -E 'Career[[:space:]]+10/10' /tmp/wheel-scores.txt
+          grep -E 'Health[[:space:]]+1/10' /tmp/wheel-scores.txt
+          grep -F '5.1' /tmp/wheel-scores.txt
+          pdftoppm -scale-to 1200 -png -singlefile "$pdf" /tmp/iv-executive-preview/11-wheel-pdf-render
       - name: Retain empty-form and public-page design screenshots
         if: always()
         uses: actions/upload-artifact@v4
