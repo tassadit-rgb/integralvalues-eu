@@ -37,9 +37,9 @@ export function ReferralCapture() {
   const link = useMemo(
     () =>
       code && typeof window !== "undefined"
-        ? `${window.location.origin}/affiliate?ref=${encodeURIComponent(code)}`
+        ? `${window.location.origin}/affiliate?ref=${encodeURIComponent(code)}${locale === "en" ? "" : `&lang=${locale}`}`
         : null,
-    [code],
+    [code, locale],
   );
 
   async function onSubmit(e: React.FormEvent) {

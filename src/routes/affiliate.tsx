@@ -73,7 +73,8 @@ function AffiliatePage() {
   const showingStatus = useRouterState({select: state => state.matches.some(match => match.routeId === "/affiliate/status")});
   const referral = useRouterState({select: state => normalizeReferralCode((state.location.search as {ref?:unknown}).ref)});
   const network = useRouterState({select: state => parseNetworkInterest((state.location.search as {network?:unknown}).network)});
-  const applyHref = referralApplyHref(referral,network);
+  const initialApplyHref = referralApplyHref(referral,network);
+  const applyHref = locale === "en" ? initialApplyHref : `${initialApplyHref}${initialApplyHref.includes("?") ? "&" : "?"}lang=${locale}`;
   if (showingStatus) return <Outlet />;
   return (
     <SiteLayout focused>
