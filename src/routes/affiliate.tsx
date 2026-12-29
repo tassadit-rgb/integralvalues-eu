@@ -1,6 +1,6 @@
 import { createFileRoute, Link, Outlet, useRouterState } from "@tanstack/react-router";
 import { SiteLayout } from "@/components/site/site-layout";
-import { ArrowRight, ShieldCheck, Globe2, GraduationCap } from "lucide-react";
+import { ArrowRight, HandHeart, Globe2, GraduationCap } from "lucide-react";
 import { ReferralCapture } from "@/components/site/affiliate-form";
 import {
   Accordion,
@@ -8,7 +8,7 @@ import {
   AccordionItem,
   AccordionTrigger,
 } from "@/components/ui/accordion";
-import humanAffiliate from "@/assets/human-affiliate.jpg";
+import giveGrowHero from "@/assets/give-grow-roots.jpg";
 import { normalizeReferralCode, referralApplyHref } from "@/lib/referral-code";
 import { parseNetworkInterest } from "@/lib/network-interest";
 
@@ -16,14 +16,14 @@ export const Route = createFileRoute("/affiliate")({
   head: () => ({
     meta: [
       {
-        title: "Affiliate Network — Join Integral Values Psy & Co",
+        title: "The Give & Grow Model — Integral Values Associate Network",
       },
       {
         name: "description",
         content:
-          "Join the Integral Values affiliate network: psychologists, coaches and supervisors working under a shared integrative charter, with a solidarity commitment and potential B2B opportunities.",
+          "Discover the Give & Grow Model: professional development, real collaborative work and a meaningful contribution to emerging leaders and young talent. Individual review before commitment.",
       },
-      { property: "og:title", content: "Affiliate Network — Integral Values Psy & Co" },
+      { property: "og:title", content: "The Give & Grow Model — Integral Values" },
       {
         property: "og:description",
         content:
@@ -78,27 +78,28 @@ function AffiliatePage() {
           <div className="iv-executive-shell grid items-center gap-8 lg:grid-cols-[1.4fr_1fr]">
             <div>
               <p className="iv-kicker">Integral Values · Associate Network</p>
-              <h1 className="iv-display mt-3">Practise independently.<br/>Grow together.</h1>
-              <p className="mt-4 max-w-xl text-base leading-relaxed text-white/85">A network of psychologists, coaches, supervisors and intercultural specialists. Shared standards. Full clinical sovereignty.</p>
+              <h1 className="iv-display mt-3">The Give &amp; Grow Model</h1>
+              <p className="mt-3 max-w-xl font-serif text-2xl leading-snug text-white sm:text-3xl">Invest in yourself. Grow together. Give back.</p>
+              <p className="mt-4 max-w-xl text-base leading-relaxed text-white/85">An associate network for psychologists, coaches, supervisors, intercultural specialists, educators and mentors. Professional independence, shared standards and purposeful collaboration.</p>
               <div className="mt-7 flex flex-wrap items-center gap-4">
                 <a href={applyHref} className="iv-action iv-action-light">Start my application <ArrowRight size={18}/></a>
                 <Link to="/affiliate/status" className="iv-text-link-light">Track your application status</Link>
               </div>
               <p className="mt-5 text-sm text-white/70">One application for Integral Values, OM Academy or both · Four steps</p>
             </div>
-            <div className="hidden overflow-hidden rounded-2xl border border-white/15 lg:block">
-              <img src={humanAffiliate} alt="Practitioners together in a bright modern atrium" className="h-64 w-full object-cover"/>
-            </div>
+            <figure className="overflow-hidden rounded-2xl border border-white/15">
+              <img src={giveGrowHero} alt="Symbolic illustration of hands of different ages and skin tones holding a young lavender plant together in a sunlit lavender field" className="aspect-[3/2] w-full object-cover object-center" width={1536} height={1024} fetchPriority="high" data-testid="give-grow-hero-image"/>
+            </figure>
           </div>
         </section>
 
         <section className="iv-executive-shell py-9">
-          <h2 className="iv-section-title">What affiliation offers</h2>
+          <h2 className="iv-section-title">How Give &amp; Grow works</h2>
           <div className="mt-5 grid gap-3 md:grid-cols-3">
             {[
-              {Icon:ShieldCheck, title:"Clinical sovereignty", body:"Keep your clients, methods and professional responsibility. The charter frames ethics and quality."},
-              {Icon:Globe2, title:"B2B & institutional access", body:"Explore corporate, institutional and intercultural opportunities through CORE and partners, subject to fit and availability. No mission or revenue is guaranteed."},
-              {Icon:GraduationCap,title:"Supervision & certification",body:"ICF-standard supervision, recorded session review and a structured certification path."},
+              {Icon:GraduationCap, title:"01 · Invest in yourself", body:"Develop your skills and professional confidence through relevant learning, supervision and the certification path applicable to your network. Full terms are discussed before enrolment."},
+              {Icon:Globe2, title:"02 · Grow together", body:"Keep your professional independence and clinical sovereignty where applicable. Explore collaborative opportunities through CORE, OM Academy and partners. Earnings come from actual agreed professional work; development investment does not buy assignments or guarantee revenue."},
+              {Icon:HandHeart,title:"03 · Give back",body:"Share time and expertise through separately agreed pro bono activities across disciplines, supporting emerging leaders and young talents. Applying creates no pro bono commitment; the IV solidarity clause is distinct."},
             ].map(({Icon,title,body})=><article key={title} className="iv-panel p-5"><Icon aria-hidden="true" size={23} className="iv-icon"/><h3 className="mt-3 font-semibold">{title}</h3><p className="mt-2 text-sm leading-relaxed iv-subtle">{body}</p></article>)}
           </div>
         </section>

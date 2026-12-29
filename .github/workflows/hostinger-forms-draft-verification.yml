@@ -1,21 +1,21 @@
-name: IV collaboration terms verification (no deploy)
+name: IV Give & Grow design verification (no deploy)
 
 on:
   push:
     branches:
-      - iv-collaboration-terms-draft-20261229
+      - iv-give-grow-design-draft-20261229
   workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: iv-collaboration-terms-verification
+  group: iv-give-grow-design-verification
   cancel-in-progress: true
 
 jobs:
   verify:
-    if: github.ref == 'refs/heads/iv-collaboration-terms-draft-20261229'
+    if: github.ref == 'refs/heads/iv-give-grow-design-draft-20261229'
     runs-on: ubuntu-24.04
     timeout-minutes: 12
     services:
