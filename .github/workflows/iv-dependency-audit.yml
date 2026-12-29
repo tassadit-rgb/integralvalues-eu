@@ -1,0 +1,50 @@
+name: IV dependency audit (isolated no deploy)
+on:
+  push:
+    branches:
+      - iv-dependency-audit-draft-20261229
+permissions:
+  contents: read
+concurrency:
+  group: iv-dependency-audit-draft
+  cancel-in-progress: true
+jobs:
+  audit:
+    if: github.ref == 'refs/heads/iv-dependency-audit-draft-20261229'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.22.0'
+      - name: Audit exact committed public lock (no dependency scripts)
+        shell: bash
+        run: |
+          mkdir -p /tmp/iv-npm-audit
+          npm config get registry
+          npm audit --json --package-lock-only > /tmp/iv-npm-audit/full.json || true
+          npm audit --json --package-lock-only --omit=dev > /tmp/iv-npm-audit/runtime.json || true
+          node <<'NODE'
+          const fs=require("node:fs");
+          const lock=JSON.parse(fs.readFileSync("package-lock.json"));
+          for(const filename of ["full","runtime"]){
+            const r=JSON.parse(fs.readFileSync("/tmp/iv-npm-audit/"+filename+".json"));
+            console.log("AUDIT "+filename+" "+JSON.stringify(r.metadata?.vulnerabilities||r.error||{}));
+            for(const [name,v] of Object.entries(r.vulnerabilities||{})){
+              const advisory=v.via.filter(x=>typeof x==="object").map(x=>({title:x.title,url:x.url,range:x.range,severity:x.severity}));
+              console.log("AUDIT_FINDING "+filename+" "+JSON.stringify({name,severity:v.severity,isDirect:v.isDirect,range:v.range,via:v.via.filter(x=>typeof x==="string"),advisory,nodes:v.nodes.map(path=>({path,version:lock.packages[path]?.version,dev:!!lock.packages[path]?.dev})),fixAvailable:v.fixAvailable}));
+            }
+            if(r.error || !r.metadata?.vulnerabilities)process.exitCode=2;
+          }
+          NODE
+      - name: Retain audit reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: iv-npm-audit-reports
+          path: /tmp/iv-npm-audit/
+          retention-days: 7
+          if-no-files-found: warn
