@@ -18,7 +18,7 @@ export type ApplicationStatus = {
 };
 
 export const lookupApplicationStatus = createServerFn({ method: "POST" })
-  .inputValidator((input: unknown) => lookupSchema.parse(input))
+  .validator((input: unknown) => lookupSchema.parse(input))
   .handler(async ({ data }): Promise<ApplicationStatus | null> => {
     const { guardFormsRequest } = await import("./forms-request.server");
     const { rows, rateLimit } = await import("./forms-db.server");

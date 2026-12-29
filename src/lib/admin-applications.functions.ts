@@ -59,7 +59,7 @@ function serialize(row: ApplicationDbRow): AdminApplication {
 }
 
 export const signInFormsAdmin = createServerFn({method:"POST"})
-  .inputValidator((input:unknown) => z.object({
+  .validator((input:unknown) => z.object({
     email:z.string().trim().email().max(255),password:z.string().min(1).max(256)
   }).parse(input))
   .handler(async ({data}) => {
@@ -79,7 +79,7 @@ export const isCurrentUserAdmin = createServerFn({method:"POST"}).handler(async 
 });
 
 export const listApplications = createServerFn({method:"POST"})
-  .inputValidator((input:unknown) => listSchema.parse(input))
+  .validator((input:unknown) => listSchema.parse(input))
   .handler(async ({data}):Promise<AdminApplication[]> => {
     const {requireAdmin}=await import("./admin-auth.server");
     const {rows}=await import("./forms-db.server");
@@ -91,7 +91,7 @@ export const listApplications = createServerFn({method:"POST"})
     return result.map(serialize);
   });
 export const updateApplication = createServerFn({method:"POST"})
-  .inputValidator((input:unknown) => updateSchema.parse(input))
+  .validator((input:unknown) => updateSchema.parse(input))
   .handler(async ({data}):Promise<AdminApplication> => {
     const {requireAdmin}=await import("./admin-auth.server");
     const {rows,write,transaction}=await import("./forms-db.server");
@@ -124,7 +124,7 @@ export const listNewsletterMembers = createServerFn({method:"POST"}).handler(asy
   return result.map((r)=>({...r,consent_at:r.consent_at.toISOString()}));
 });
 export const unsubscribeNewsletterMember = createServerFn({method:"POST"})
-  .inputValidator((input:unknown) => z.object({id:z.string().uuid()}).parse(input))
+  .validator((input:unknown) => z.object({id:z.string().uuid()}).parse(input))
   .handler(async ({data}) => {
     const {requireAdmin}=await import("./admin-auth.server");
     const {write}=await import("./forms-db.server");

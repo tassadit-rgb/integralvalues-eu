@@ -2,7 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 
 export const createReferral = createServerFn({ method: "POST" })
-  .inputValidator((input: unknown) => z.object({
+  .validator((input: unknown) => z.object({
     name: z.string().trim().max(100).optional(),
     email: z.string().trim().email().max(255),
     notice: z.literal(true),

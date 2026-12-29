@@ -44,6 +44,8 @@ jobs:
         shell: bash
         run: |
           git grep -l -E "@react-email/(components|render)" -- src || true
+          git grep -l "email-templates" -- src || true
+          if git grep -l -F ".inputValidator(" -- src; then echo "Removed TanStack API remains"; exit 1; fi
           sha256sum package-lock.json
           npm ci --no-audit --no-fund
       - name: Verify unit and wiring policies

@@ -13,7 +13,7 @@ const ContactSchema = z.object({
 });
 
 export const submitContactRequest = createServerFn({ method: "POST" })
-  .inputValidator((data: unknown) => ContactSchema.extend({ notice: z.literal(true) }).parse(data))
+  .validator((data: unknown) => ContactSchema.extend({ notice: z.literal(true) }).parse(data))
   .handler(async ({ data }) => {
     const { guardFormsRequest } = await import("./forms-request.server");
     const { rateLimit, write, transaction, personForEmail } = await import("./forms-db.server");

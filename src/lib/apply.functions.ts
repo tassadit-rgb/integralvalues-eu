@@ -41,7 +41,7 @@ const submitSchema = z.object({
 type SessionRow = { id: string; person_id:string; email: string; confirmed_at: Date | null; submitted_at: Date | null; created_at: Date; };
 
 export const startApplication = createServerFn({ method: "POST" })
-  .inputValidator((input: unknown) => emailSchema.parse(input))
+  .validator((input: unknown) => emailSchema.parse(input))
   .handler(async ({ data }): Promise<{ token: string }> => {
     const { guardFormsRequest } = await import("./forms-request.server");
     const { rateLimit, write, transaction, personForEmail } = await import("./forms-db.server");
@@ -62,7 +62,7 @@ export const startApplication = createServerFn({ method: "POST" })
   });
 
 export const confirmApplication = createServerFn({ method: "POST" })
-  .inputValidator((input: unknown) => tokenSchema.parse(input))
+  .validator((input: unknown) => tokenSchema.parse(input))
   .handler(async ({ data }): Promise<{ email: string; submitted: boolean } | null> => {
     const { guardFormsRequest } = await import("./forms-request.server");
     const { rows, write, transaction, rateLimit } = await import("./forms-db.server");
@@ -78,7 +78,7 @@ export const confirmApplication = createServerFn({ method: "POST" })
   });
 
 export const submitApplication = createServerFn({ method: "POST" })
-  .inputValidator((input: unknown) => submitSchema.parse(input))
+  .validator((input: unknown) => submitSchema.parse(input))
   .handler(async ({ data }): Promise<{ reference_code: string }> => {
     const { guardFormsRequest } = await import("./forms-request.server");
     const { rows, write, transaction, rateLimit } = await import("./forms-db.server");
